@@ -1,47 +1,111 @@
 \chapter{TINJAUAN PUSTAKA}
 \label{chap:tinjauanpustaka}
 
-% Ubah bagian-bagian berikut dengan isi dari tinjauan pustaka
+\begingroup
+\sloppy
 
-Demi mendukung penelitian ini, \lipsum[1][1-5]
+Bab ini berisi tentang landasan teori yang akan membahas tentang beberapa konsep yang menjadi dasar dari proyek akhir. Bab ini juga berisi penelitian terdahulu dan dasar-dasar teori yang berhubungan dengan proyek akhir untuk menunjang pemahaman tentang proyek akhir yang dikerjakan.
 
-\section{Roket Luar Angkasa}
-\label{sec:roketluarangkasa}
+\section{Hasil Penelitian Terdahulu}
+\label{sec:hasilpenelitianterdahulu}
 
-% Contoh input gambar
-\begin{figure}[H]
-  \centering
+\subsection[M-RAG]{\emph{M-RAG: Reinforcing Large Language Model Performance through Retrieval-Augmented Generation with Multiple Partitions}}
+\label{subsec:mrag}
 
-  % Ubah dengan nama file gambar dan ukuran yang akan digunakan
-  \includegraphics[scale=0.35]{gambar/roketluarangkasa.jpg}
+Paper ini memperkenalkan M-RAG, sebuah pendekatan baru untuk \textit{Retrieval-Augmented Generation} (RAG) yang meningkatkan kinerja \textit{Large Language Models} (LLM) dengan mengatur "memori" atau informasi yang relevan dalam database menjadi beberapa partisi \parencite{wang2024mrag}. Penelitian ini dilakukan oleh Wang et al. dari Huawei Technologies.
 
-  % Ubah dengan keterangan gambar yang diinginkan
-  \caption{Peluncuran roket luar angkasa \emph{Discovery} \parencite{roketluarangkasa}.}
-  \label{fig:roketluarangkasa}
-\end{figure}
+Metode RAG yang ada saat ini biasanya menyimpan semua memori dalam satu database tunggal. Hal ini dapat menghambat fokus pada memori penting dan berpotensi menimbulkan "\textit{noise}". M-RAG mengatasi masalah ini dengan membagi database menjadi unit-unit partisi, di mana setiap partisi berfungsi sebagai unit dasar untuk eksekusi RAG.
 
-Roket luar angkasa merupakan \lipsum[1]
+Relevansi dengan penelitian ini adalah bahwa M-RAG menunjukkan pentingnya organisasi data dalam \textit{vector database} untuk meningkatkan performa retrieval. Dengan membagi database menjadi partisi-partisi yang lebih terfokus, sistem dapat mengurangi \textit{noise} dan meningkatkan presisi pencarian semantik, yang menjadi fokus utama dalam perbandingan arsitektur \textit{vector database}. Pendekatan ini memberikan \textit{insight} bahwa cara data diorganisir dan diindeks dalam \textit{vector database} dapat berdampak signifikan terhadap kualitas \textit{retrieval}, dengan peningkatan performa hingga 11\% untuk tugas \textit{text summarization} \parencite{wang2024mrag}.
 
-\emph{Discovery}, Gambar \ref{fig:roketluarangkasa}, merupakan \lipsum[2]
+\subsection[Vector Database Survey]{\emph{A Comprehensive Survey on Vector Database: Storage and Retrieval Technique, Challenge}}
+\label{subsec:vectordbsurvey}
 
-\section{Gravitasi}
-\label{sec:gravitasi}
+Paper ini adalah tinjauan komprehensif dan terkini tentang \textit{Vector Databases} (VDBs) yang ditulis oleh Ma et al. \parencite{ma2025vectordb}. Paper ini membahas algoritma kunci, metode penyimpanan, dan pengambilan data. Paper ini juga membandingkan sistem VDB yang representatif, menganalisis kompromi desainnya, serta membahas kekuatan, keterbatasan, dan kasus penggunaan tipikalnya.
 
-Gravitasi merupakan \lipsum[1]
+Lebih lanjut, paper ini mengidentifikasi tantangan-tantangan utama dan menguraikan arah penelitian potensial di masa depan, termasuk peningkatan pengindeksan dan integrasi yang lebih erat dengan \textit{Large Language Models} (LLMs). Tinjauan ini menjadi referensi penting bagi penelitian ini karena memberikan pemahaman mendalam mengenai berbagai arsitektur \textit{vector database} yang akan dibandingkan.
 
-\subsection{Hukum Newton}
-\label{subsec:hukumnewton}
+\subsection[Multi-Meta-RAG]{\emph{Multi-Meta-RAG: Improving RAG for Multi-Hop Queries using Database Filtering with LLM-Extracted Metadata}}
+\label{subsec:multimetarag}
 
-Newton \parencite{newton1687} pernah merumuskan bahwa \lipsum[1]
-Kemudian menjadi persamaan seperti pada persamaan \ref{eq:hukumpertamanewton}.
+Paper ini memperkenalkan metode baru bernama Multi-Meta-RAG untuk meningkatkan \textit{Retrieval-Augmented Generation} (RAG) dalam menjawab pertanyaan \textit{multi-hop} \parencite{poliakov2024multimetarag}. Penelitian ini dilakukan oleh Poliakov dan Shvai dari National University of Kyiv-Mohyla Academy.
 
-% Contoh pembuatan persamaan
-\begin{equation}
-  \label{eq:hukumpertamanewton}
-  \sum \mathbf{F} = 0\; \Leftrightarrow\; \frac{\mathrm{d} \mathbf{v} }{\mathrm{d}t} = 0.
-\end{equation}
+Pertanyaan \textit{multi-hop} membutuhkan pengambilan dan penalaran dari berbagai bukti pendukung. Multi-Meta-RAG mengatasi keterbatasan RAG tradisional pada jenis pertanyaan ini dengan menggunakan pemfilteran basis data yang didukung oleh metadata yang diekstraksi oleh LLM.
 
-\subsection{Anti Gravitasi}
-\label{subsec:antigravitasi}
+Relevansi dengan penelitian ini adalah bahwa efektivitas pemfilteran sangat bergantung pada performa \textit{vector database} yang digunakan, sehingga pemilihan arsitektur database yang tepat menjadi krusial untuk mendukung teknik-teknik RAG canggih seperti ini.
 
-Anti gravitasi merupakan \lipsum[1]
+\section{Dasar Teori}
+\label{sec:dasarteori}
+
+\subsection{Retrieval-Augmented Generation (RAG)}
+\label{subsec:rag}
+
+RAG adalah sebuah arsitektur AI yang meningkatkan kualitas jawaban dari \textit{Large Language Models} (LLM) dengan cara menyertakan informasi yang relevan dari sumber eksternal \parencite{lewis2020rag}. Alih-alih hanya mengandalkan pengetahuan internalnya, LLM diberikan konteks tambahan yang diambil dari \textit{knowledge base} pada saat itu juga (\textit{real-time}). Proses ini secara signifikan mengurangi kemungkinan halusinasi (jawaban yang tidak faktual) dan memastikan bahwa jawaban yang diberikan selalu relevan dengan data terkini.
+
+Alur kerja RAG dimulai ketika pengguna mengirim kueri, kemudian sistem mencari dokumen relevan dari \textit{vector database}. Dokumen tersebut digabungkan dengan kueri asli menjadi sebuah \textit{prompt}, dan \textit{prompt} lengkap dikirim ke LLM untuk menghasilkan jawaban akhir.
+
+\subsection{Vector Database}
+\label{subsec:vectordatabase}
+
+\textit{Vector Database} adalah sistem basis data yang dirancang khusus untuk menyimpan, mengelola, dan mencari data dalam bentuk vektor berdimensi tinggi, yang dikenal sebagai \textit{embedding} \parencite{ma2025vectordb}. Berbeda dengan database tradisional yang mencari berdasarkan teks atau nilai eksak, \textit{vector database} mencari berdasarkan "kemiripan" atau "kedekatan" semantik menggunakan algoritma \textit{Approximate Nearest Neighbor} (ANN).
+
+Kemampuannya untuk menemukan data yang mirip secara kontekstual dengan sangat cepat menjadikannya komponen fundamental dalam sistem RAG \parencite{li2025ragedu}. Performa \textit{vector database}, terutama dalam hal \textit{query latency} dan skalabilitas, secara langsung memengaruhi pengalaman pengguna dan kapasitas sistem. Berbagai teknik pengindeksan dan strategi \textit{storage} telah dikembangkan untuk mengoptimalkan pencarian kemiripan vektor, termasuk algoritma \textit{Approximate Nearest Neighbor} (ANN) yang menjadi tulang punggung operasi \textit{vector database} modern \parencite{ma2025vectordb}.
+
+\subsection{Arsitektur Vector Database yang Diuji}
+\label{subsec:arsitekturvectordatabase}
+
+Dalam penelitian ini, tiga jenis arsitektur \textit{vector database} yang akan dibandingkan adalah:
+
+\begin{enumerate}[nolistsep]
+  \item \textbf{Pinecone (Managed Cloud Service):}
+
+        Pinecone adalah layanan \textit{vector database} yang dikelola sepenuhnya (\textit{fully managed}) dan berjalan di \textit{cloud} \parencite{pinecone2024}. Pengguna berinteraksi dengannya melalui API tanpa perlu mengelola infrastruktur server. Arsitektur ini dirancang untuk skalabilitas tinggi dan kemudahan penggunaan, di mana proses seperti \textit{sharding} dan replikasi ditangani secara otomatis oleh penyedia layanan. Namun, pendekatan ini memperkenalkan latensi jaringan sebagai \textit{trade-off} karena data harus ditransfer melalui internet.
+
+  \item \textbf{ChromaDB (Self-Hosted/In-Memory):}
+
+        ChromaDB adalah \textit{vector database open-source} yang dirancang dengan fokus pada kemudahan penggunaan bagi pengembang \parencite{chromadb2024}. ChromaDB dapat dijalankan dalam berbagai mode, termasuk mode \textit{in-memory} yang sangat cepat untuk prototipe atau skala kecil, maupun sebagai server \textit{client-server} yang di-\textit{hosting} sendiri (\textit{self-hosted}). Pendekatan ini memberikan fleksibilitas penuh kepada pengembang untuk mengelola data dan infrastrukturnya sendiri dengan \textit{overhead} minimal.
+
+  \item \textbf{PostgreSQL dengan Ekstensi pgvector (Self-Hosted dengan Docker):}
+
+        Ini adalah pendekatan hibrida di mana database relasional populer, PostgreSQL, diperluas kemampuannya untuk menangani data vektor melalui ekstensi bernama pgvector \parencite{pgvector2024}. Arsitektur ini memungkinkan pengguna untuk menyimpan data terstruktur (relasional) dan data vektor dalam satu sistem yang sama. Ini menyederhanakan tumpukan teknologi (\textit{tech stack}) dan memungkinkan kueri yang menggabungkan filter metadata dan pencarian kemiripan vektor secara efisien. Penggunaan Docker mendukung penyediaan lingkungan pengujian yang konsisten dan mudah direplikasi \parencite{DockerDocs}.
+\end{enumerate}
+
+\subsection{Large Language Models (LLM)}
+\label{subsec:llm}
+
+\textit{Large Language Models} (LLM) adalah model bahasa berbasis \textit{transformer} dengan miliaran parameter yang dilatih pada data teks skala besar \parencite{minaee2024llmsurvey}. LLM memiliki kemampuan pemahaman dan generasi bahasa alami yang sangat baik, termasuk \textit{emergent abilities} seperti \textit{in-context learning}, \textit{reasoning}, dan \textit{instruction following}. Namun, LLM menghadapi dua tantangan utama: pengetahuan yang statis (terbatas pada data pelatihan) dan risiko \textit{hallucination} (menghasilkan informasi yang tidak faktual).
+
+Untuk mengatasi keterbatasan ini, RAG mengintegrasikan mekanisme \textit{retrieval} yang memungkinkan LLM mengakses informasi terkini dari sumber eksternal \parencite{lewis2020rag}. Dengan pendekatan ini, LLM tidak hanya mengandalkan pengetahuan yang ter-\textit{encode} dalam parameternya, tetapi juga dapat menyertakan konteks relevan yang diambil secara dinamis dari \textit{knowledge base}. Hal ini meningkatkan akurasi faktual, kesegaran informasi, dan transparansi jawaban yang dihasilkan, menjadikan RAG sangat sesuai untuk aplikasi yang memerlukan informasi yang tepat dan dapat diverifikasi, seperti sistem \textit{helpdesk} \parencite{li2025ragedu}.
+
+\subsection{Model Qwen3:8B}
+\label{subsec:qwen}
+
+Qwen3:8B adalah iterasi terbaru dari seri model bahasa Qwen yang dikembangkan oleh Alibaba Cloud. Dengan ukuran 8 miliar parameter, model ini dikategorikan sebagai \textit{medium-sized language model} yang dirancang untuk menyeimbangkan kinerja komputasi dan kapabilitas penalaran \parencite{qwen2024}. Dalam survei komprehensif mengenai LLM, model dengan skala parameter ini sering menjadi pilihan optimal untuk \textit{deployment} lokal karena kebutuhan sumber daya perangkat kerasnya yang masih terjangkau oleh GPU kelas konsumen, namun tetap mampu menangani tugas-tugas pemahaman bahasa yang kompleks \parencite{minaee2024llmsurvey}. Arsitektur Qwen didukung oleh data pelatihan multibahasa yang luas, membuatnya efektif dalam berbagai skenario aplikasi lintas bahasa.
+
+\subsection{Framework LangChain}
+\label{subsec:langchain}
+
+LangChain adalah kerangka kerja (\textit{framework}) orkestrasi \textit{open-source} yang memfasilitasi pengembangan aplikasi yang didukung oleh model bahasa besar. LangChain menyediakan abstraksi modular untuk menghubungkan LLM dengan sumber data eksternal, termasuk berbagai jenis \textit{vector database} \parencite{langchain2024}. Fitur utamanya meliputi manajemen \textit{prompt}, memori percakapan, dan \textit{chains} (rangkaian aksi), yang sangat krusial dalam membangun \textit{pipeline} RAG yang efisien. Dalam konteks aplikasi pendidikan dan \textit{helpdesk}, LangChain memungkinkan pengembang untuk membangun alur kerja yang kompleks mulai dari \textit{ingestion} dokumen hingga generasi jawaban dengan kode yang terstruktur dan mudah dipelihara \parencite{li2025ragedu}.
+
+\subsection{Ollama}
+\label{subsec:ollama}
+
+Ollama adalah platform perangkat lunak yang dirancang untuk menyederhanakan proses menjalankan dan mengelola \textit{Large Language Models} secara lokal pada sistem operasi Linux, macOS, dan Windows. Ollama mengemas model beserta dependensinya ke dalam format bundel yang mudah didistribusikan, mirip dengan konsep kontainerisasi \parencite{ollama2024}. Penggunaan Ollama dalam arsitektur RAG memberikan keuntungan signifikan berupa privasi data yang lebih baik dan latensi yang lebih rendah karena data tidak perlu dikirim ke API publik pihak ketiga. Hal ini sejalan dengan tantangan keamanan dan efisiensi penyimpanan yang diidentifikasi dalam survei \textit{vector database} modern \parencite{ma2025vectordb}, di mana kontrol penuh atas infrastruktur inferensi menjadi prioritas.
+
+\subsection{Metrik Evaluasi Performa}
+\label{subsec:metrikevaluasi}
+
+Untuk membandingkan performa ketiga arsitektur \textit{vector database}, penelitian ini menggunakan beberapa metrik evaluasi:
+
+\begin{enumerate}[nolistsep]
+  \item \textbf{Retrieval Time}: Waktu yang diperlukan untuk melakukan pencarian vektor dan mengambil dokumen yang relevan dari database.
+
+  \item \textbf{LLM Generation Time}: Waktu yang diperlukan oleh model bahasa untuk menghasilkan jawaban berdasarkan konteks yang diberikan.
+
+  \item \textbf{Total Response Time}: Penjumlahan dari \textit{retrieval time} dan \textit{LLM generation time}, yang merepresentasikan waktu total yang dialami pengguna.
+
+  \item \textbf{Skalabilitas}: Kemampuan sistem untuk mempertahankan performa yang konsisten ketika jumlah \textit{query} meningkat.
+\end{enumerate}
+
+\fussy
+\endgroup

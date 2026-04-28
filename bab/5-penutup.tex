@@ -1,34 +1,186 @@
 \chapter{PENUTUP}
 \label{chap:penutup}
 
-% Ubah bagian-bagian berikut dengan isi dari penutup
+\begingroup
+\sloppy
+\newcommand{\QwenEmb}{\textit{qwen3-\allowbreak embedding:\allowbreak 8b}}
+\newcommand{\MxbaiEmb}{\textit{mxbai-\allowbreak embed-\allowbreak large}}
+\newcommand{\PgVec}{PostgreSQL+\allowbreak pgvector}
+
+Bab ini menyajikan kesimpulan penelitian berdasarkan hasil pengujian dan analisis pada Bab IV. Kesimpulan disusun untuk menjawab permasalahan penelitian mengenai pengaruh arsitektur \textit{vector database} terhadap kecepatan respons, skalabilitas, dan \textit{trade-off} implementasi pada sistem \textit{chatbot helpdesk} berbasis \textit{Retrieval-Augmented Generation} (RAG). Agar lebih mudah dibaca, sebagian besar rangkuman pada bab ini disajikan dalam bentuk paragraf dan poin-poin ringkas.
 
 \section{Kesimpulan}
 \label{sec:kesimpulan}
 
-Berdasarkan hasil pengujian yang \lipsum[1][1-3] sebagai berikut:
+Berdasarkan hasil benchmark terhadap Pinecone, \PgVec{}, dan ChromaDB pada dua model embedding, yaitu \QwenEmb{} dan \MxbaiEmb{}, dapat disimpulkan bahwa performa sistem RAG tidak hanya ditentukan oleh jenis \textit{vector database}. Model embedding juga memberikan pengaruh besar, terutama terhadap kombinasi antara waktu retrieval dan kualitas dokumen yang berhasil diambil.
+
+Secara umum, ChromaDB memberikan waktu retrieval paling rendah pada kedua model embedding. Pada \QwenEmb{}, ChromaDB mencatat rata-rata retrieval 2017.26 ms, sedikit lebih cepat daripada \PgVec{} sebesar 2047.04 ms dan Pinecone sebesar 2408.71 ms. Pada \MxbaiEmb{}, ChromaDB mencatat rata-rata retrieval 23.71 ms, lebih cepat daripada \PgVec{} sebesar 76.46 ms dan Pinecone sebesar 339.17 ms. Hasil ini menunjukkan bahwa ChromaDB sangat kuat untuk skenario deployment lokal yang memprioritaskan latensi retrieval rendah.
+
+Jika dilihat dari total waktu respons, hasilnya tidak selalu sama dengan urutan retrieval. Pada \QwenEmb{}, \PgVec{} menghasilkan median total terendah sebesar 7428.89 ms, sedikit lebih baik daripada ChromaDB sebesar 7495.94 ms dan Pinecone sebesar 7892.04 ms. Pada \MxbaiEmb{}, ChromaDB menghasilkan median total terendah sebesar 3180.87 ms, diikuti \PgVec{} sebesar 3247.85 ms dan Pinecone sebesar 3577.19 ms. Hal ini menunjukkan bahwa total respons sistem RAG juga dipengaruhi oleh waktu generasi LLM dan variasi eksekusi, bukan hanya oleh waktu retrieval database.
+
+Ringkasan pemenang metrik utama adalah sebagai berikut:
 
 \begin{enumerate}[nolistsep]
-
-  \item Pembuatan \lipsum[2][1-3]
-
-  \item \lipsum[2][4-6]
-
-  \item \lipsum[2][7-10]
-
+  \item Pada \QwenEmb{}, retrieval mean terbaik diperoleh ChromaDB dengan 2017.26 ms.
+  \item Pada \QwenEmb{}, total median terbaik diperoleh \PgVec{} dengan 7428.89 ms.
+  \item Pada \QwenEmb{}, total P95 terbaik diperoleh ChromaDB dengan 16302.22 ms.
+  \item Pada \MxbaiEmb{}, retrieval mean terbaik diperoleh ChromaDB dengan 23.71 ms.
+  \item Pada \MxbaiEmb{}, total median terbaik diperoleh ChromaDB dengan 3180.87 ms.
+  \item Pada \MxbaiEmb{}, total P95 terbaik diperoleh ChromaDB dengan 6629.15 ms.
 \end{enumerate}
+
+\subsection{Jawaban terhadap Permasalahan Pertama}
+\label{subsec:jawabanmasalahpertama}
+
+Permasalahan pertama menanyakan bagaimana pengaruh perbedaan arsitektur \textit{vector database} terhadap kecepatan respons atau \textit{query latency} pada sistem chatbot helpdesk berbasis RAG. Berdasarkan hasil pengujian, arsitektur database terbukti mempengaruhi kecepatan retrieval, terutama ketika model embedding yang digunakan sudah cukup cepat.
+
+Pada \QwenEmb{}, perbedaan antar database relatif lebih kecil karena waktu embedding dan retrieval berada pada orde ribuan milidetik. ChromaDB dan \PgVec{} memiliki performa yang sangat berdekatan, yaitu 2017.26 ms dan 2047.04 ms. Pinecone lebih lambat dengan 2408.71 ms. Selisih Pinecone terhadap ChromaDB adalah 391.45 ms, sehingga Pinecone memiliki overhead yang lebih besar pada konfigurasi ini.
+
+Pada \MxbaiEmb{}, perbedaan antar database terlihat jauh lebih jelas. ChromaDB menghasilkan retrieval mean 23.71 ms, \PgVec{} 76.46 ms, dan Pinecone 339.17 ms. Artinya, ChromaDB sekitar 3.2 kali lebih cepat daripada \PgVec{} dan sekitar 14.3 kali lebih cepat daripada Pinecone. Hasil ini menunjukkan bahwa ketika model embedding ringan atau cepat digunakan, karakteristik database dan model deployment menjadi lebih terlihat.
+
+Pinecone menjadi database dengan retrieval paling lambat pada kedua model embedding. Hal ini tidak berarti Pinecone selalu buruk, tetapi pada lingkungan pengujian ini Pinecone membawa tambahan latensi karena komunikasi dilakukan melalui layanan cloud. Sebaliknya, ChromaDB dan \PgVec{} berjalan secara lokal sehingga tidak memiliki overhead jaringan eksternal yang sama.
+
+\subsection{Jawaban terhadap Permasalahan Kedua}
+\label{subsec:jawabanmasalahkedua}
+
+Permasalahan kedua menanyakan perbandingan skalabilitas masing-masing arsitektur database ketika dihadapkan pada peningkatan volume query atau perubahan ukuran corpus. Berdasarkan pengujian sensitivitas Top-K dan skalabilitas corpus, ketiga database tidak menunjukkan kenaikan latensi yang tajam pada rentang pengujian yang digunakan. Namun, pola kestabilannya berbeda.
+
+Pada pengujian Top-K untuk \QwenEmb{}, ChromaDB paling stabil dengan mean retrieval sekitar 69.96 ms sampai 71.09 ms pada Top-K 1 sampai 20. \PgVec{} meningkat dari 89.27 ms menjadi 103.15 ms, sedangkan Pinecone berada pada rentang 354.12 ms sampai 423.60 ms dan lebih fluktuatif. Pada \MxbaiEmb{}, ChromaDB tetap berada pada rentang 23.27 ms sampai 25.87 ms, \PgVec{} berada pada rentang 77.54 ms sampai 81.36 ms, dan Pinecone berada pada rentang 285.03 ms sampai 310.20 ms.
+
+Pada pengujian corpus-size, perubahan jumlah dokumen dari 5 menjadi 20 tidak menyebabkan kenaikan besar pada ketiga database. Pada \MxbaiEmb{}, ChromaDB berada pada rentang 23.72 ms sampai 24.76 ms, \PgVec{} pada rentang 71.75 ms sampai 73.27 ms, dan Pinecone pada rentang 297.45 ms sampai 318.40 ms. Pada \QwenEmb{}, ChromaDB berada pada rentang 69.50 ms sampai 73.92 ms, \PgVec{} pada rentang 76.42 ms sampai 77.88 ms, dan Pinecone pada rentang 381.30 ms sampai 413.37 ms.
+
+Dengan demikian, pada skala corpus yang diuji, ChromaDB dan \PgVec{} menunjukkan kestabilan lebih baik daripada Pinecone. Akan tetapi, hasil ini harus dibaca sesuai batasan penelitian karena jumlah dokumen pada pengujian skalabilitas masih berada pada skala kecil sampai menengah. Untuk menyimpulkan skalabilitas produksi besar, diperlukan pengujian lanjutan dengan jumlah dokumen yang jauh lebih besar dan jumlah pengguna paralel.
+
+\subsection{Jawaban terhadap Permasalahan Ketiga}
+\label{subsec:jawabanmasalahketiga}
+
+Permasalahan ketiga menanyakan \textit{trade-off} antara performa, kompleksitas implementasi, dan karakteristik setiap arsitektur database. Hasil penelitian menunjukkan bahwa tidak ada satu konfigurasi yang mutlak terbaik untuk semua kebutuhan. Pemilihan database harus mempertimbangkan prioritas sistem.
+
+ChromaDB menjadi pilihan terbaik ketika prioritas utama adalah latensi retrieval rendah pada deployment lokal. Database ini sangat cepat pada \MxbaiEmb{} dan tetap kompetitif pada \QwenEmb{}. ChromaDB cocok untuk prototipe, sistem lokal, atau aplikasi yang membutuhkan respons cepat dengan arsitektur yang sederhana. Keterbatasannya adalah kebutuhan evaluasi tambahan jika sistem akan diperluas ke deployment produksi besar dengan kebutuhan replikasi, kontrol akses kompleks, dan integrasi data operasional yang luas.
+
+\PgVec{} menjadi pilihan yang seimbang ketika sistem membutuhkan integrasi antara data relasional dan data vektor. Walaupun tidak selalu menjadi yang tercepat, performanya sangat kompetitif. Pada \QwenEmb{}, \PgVec{} bahkan menghasilkan median total terbaik. Keunggulan utamanya adalah kemampuan menggunakan ekosistem PostgreSQL yang matang, seperti transaksi, query SQL, indeks relasional, audit, backup, dan integrasi aplikasi yang sudah umum di industri.
+
+Pinecone menjadi pilihan yang relevan ketika organisasi ingin mengurangi beban operasional database dan memanfaatkan layanan cloud terkelola. Walaupun hasil pengujian menunjukkan Pinecone memiliki latensi lebih tinggi, Pinecone tetap memiliki nilai praktis pada skenario yang membutuhkan manajemen infrastruktur minimal, skalabilitas terkelola, dan integrasi cloud. Dengan kata lain, Pinecone menukar latensi yang lebih tinggi dengan kemudahan operasional.
+
+\section{Kesimpulan tentang Model Embedding}
+\label{sec:kesimpulanembedding}
+
+Selain database, penelitian ini menemukan bahwa model embedding merupakan faktor yang sangat menentukan performa sistem RAG. Perbedaan antara \QwenEmb{} dan \MxbaiEmb{} lebih besar daripada perbedaan antar database pada beberapa metrik utama.
+
+\MxbaiEmb{} jauh lebih cepat daripada \QwenEmb{} pada seluruh database. Pada ChromaDB, mean retrieval turun dari 2017.26 ms menjadi 23.71 ms. Pada \PgVec{}, mean retrieval turun dari 2047.04 ms menjadi 76.46 ms. Pada Pinecone, mean retrieval turun dari 2408.71 ms menjadi 339.17 ms. Dengan demikian, \MxbaiEmb{} memberikan percepatan sekitar 85.1 kali pada ChromaDB, 26.8 kali pada \PgVec{}, dan 7.1 kali pada Pinecone dibandingkan \QwenEmb{}.
+
+Namun, percepatan tersebut disertai penurunan kualitas retrieval. \QwenEmb{} menghasilkan precision 52.67\%, Hit@K 93.33\%, dan F1 63.20\%. \MxbaiEmb{} menghasilkan precision 32.33\%, Hit@K 68.33\%, dan F1 41.42\%. Selisih F1 sebesar 21.78 poin persentase dan selisih Hit@K sebesar 25 poin persentase menunjukkan bahwa \QwenEmb{} lebih kuat dalam menemukan dokumen relevan.
+
+Implikasi pemilihan embedding adalah sebagai berikut:
+
+\begin{enumerate}[nolistsep]
+  \item Jika prioritas utama adalah latensi rendah, \MxbaiEmb{} lebih sesuai karena retrieval jauh lebih cepat pada seluruh database.
+  \item Jika prioritas utama adalah kualitas retrieval, \QwenEmb{} lebih sesuai karena F1 dan Hit@K lebih tinggi.
+  \item Jika sistem helpdesk menangani informasi yang berisiko tinggi apabila salah dijawab, \QwenEmb{} lebih aman karena dokumen relevan lebih sering ditemukan.
+  \item Jika sistem helpdesk digunakan untuk pertanyaan sederhana dan membutuhkan respons cepat, \MxbaiEmb{} dapat menjadi pilihan praktis.
+\end{enumerate}
+
+\section{Rekomendasi Implementasi}
+\label{sec:rekomendasiimplementasi}
+
+Berdasarkan hasil pengujian, rekomendasi implementasi dapat dibagi menjadi beberapa skenario. Skenario pertama adalah sistem yang memprioritaskan kecepatan. Pada skenario ini, kombinasi ChromaDB dan \MxbaiEmb{} menjadi pilihan paling kuat karena menghasilkan mean retrieval 23.71 ms dan median total 3180.87 ms. Kombinasi ini cocok untuk aplikasi helpdesk yang membutuhkan respons cepat dan berjalan pada lingkungan lokal.
+
+Skenario kedua adalah sistem yang memprioritaskan kualitas retrieval. Pada skenario ini, \QwenEmb{} lebih disarankan karena memiliki Hit@K 93.33\% dan F1 63.20\%. Database yang dapat dipilih adalah ChromaDB jika fokus utama adalah retrieval mean dan P95 total, atau \PgVec{} jika sistem membutuhkan integrasi dengan database relasional dan median total yang kompetitif.
+
+Skenario ketiga adalah sistem yang memprioritaskan kemudahan operasional dan pengelolaan infrastruktur. Pada skenario ini, Pinecone tetap layak dipertimbangkan walaupun hasil benchmark menunjukkan latensi lebih tinggi. Pinecone dapat mengurangi kebutuhan pengelolaan server database, backup, scaling, dan infrastruktur indeks vektor. Pilihan ini relevan untuk organisasi yang lebih mementingkan \textit{managed service} daripada latensi paling rendah.
+
+Secara praktis, rekomendasi konfigurasi dapat diringkas sebagai berikut:
+
+\begin{enumerate}[nolistsep]
+  \item Untuk latensi retrieval terendah, gunakan ChromaDB dengan \MxbaiEmb{}.
+  \item Untuk kualitas retrieval tertinggi, gunakan \QwenEmb{} dengan ChromaDB atau \PgVec{}.
+  \item Untuk integrasi data operasional dan metadata, gunakan \PgVec{} karena mendukung SQL, data relasional, dan transaksi.
+  \item Untuk operasional cloud terkelola, pertimbangkan Pinecone walaupun latensinya lebih tinggi pada pengujian ini.
+  \item Untuk prototipe cepat, gunakan ChromaDB karena ringan, sederhana, dan cepat dijalankan secara lokal.
+\end{enumerate}
+
+\section{Implikasi Praktis dan Akademis}
+\label{sec:implikasipraktisakademis}
+
+Hasil penelitian ini memiliki implikasi praktis bagi pengembang sistem chatbot helpdesk. Pertama, proses pemilihan database sebaiknya tidak dilakukan sebelum model embedding dipilih. Hasil benchmark menunjukkan bahwa perbedaan antara \QwenEmb{} dan \MxbaiEmb{} dapat mengubah karakteristik sistem secara drastis. Jika embedding yang digunakan lambat, optimasi database tetap penting tetapi tidak sepenuhnya menghilangkan bottleneck. Jika embedding yang digunakan cepat, database lokal seperti ChromaDB dapat membuat waktu retrieval menjadi sangat kecil dibandingkan waktu generasi LLM.
+
+Kedua, sistem helpdesk berbasis RAG sebaiknya memisahkan target performa menjadi beberapa lapisan. Lapisan pertama adalah retrieval latency, yang menunjukkan seberapa cepat sistem menemukan dokumen. Lapisan kedua adalah total latency, yang menunjukkan pengalaman akhir pengguna. Lapisan ketiga adalah kualitas retrieval, yang menunjukkan apakah dokumen yang ditemukan cukup relevan. Lapisan keempat adalah kemudahan operasional, yang menentukan apakah sistem mudah dipelihara dalam jangka panjang.
+
+Ketiga, keputusan teknis tidak selalu dapat dibuat hanya dengan memilih angka tercepat. ChromaDB dengan \MxbaiEmb{} memang menjadi konfigurasi tercepat, tetapi kualitas retrieval \MxbaiEmb{} lebih rendah daripada \QwenEmb{}. Jika helpdesk digunakan untuk informasi yang sensitif, seperti prosedur akademik atau kebijakan resmi, kualitas retrieval dapat lebih penting daripada penghematan beberapa detik. Sebaliknya, jika helpdesk digunakan untuk navigasi informasi umum, kecepatan dapat menjadi prioritas.
+
+Secara akademis, penelitian ini menunjukkan bahwa evaluasi sistem RAG perlu dilakukan secara komprehensif. Banyak pembahasan RAG berfokus pada kualitas jawaban akhir, tetapi penelitian ini menekankan bahwa performa infrastruktur retrieval juga menentukan kelayakan sistem dalam penggunaan nyata. Chatbot helpdesk tidak hanya harus benar, tetapi juga harus cukup cepat agar nyaman digunakan.
+
+Penelitian ini juga menunjukkan bahwa kualitas retrieval tidak berubah antar database ketika model embedding yang digunakan sama. Pada kedua dataset, precision, Hit@K, dan F1 identik pada Pinecone, \PgVec{}, dan ChromaDB. Hal ini mengindikasikan bahwa dalam konfigurasi pengujian ini, database lebih berperan pada latensi, sedangkan kualitas retrieval lebih dipengaruhi oleh model embedding. Temuan ini dapat menjadi dasar untuk penelitian berikutnya yang memisahkan evaluasi database dan evaluasi embedding.
+
+\section{Roadmap dan Checklist Implementasi}
+\label{sec:roadmapchecklist}
+
+Berdasarkan hasil penelitian, implementasi sistem helpdesk berbasis RAG dapat dilakukan secara bertahap. Tahap pertama adalah prototipe lokal. Pada tahap ini, ChromaDB dapat digunakan karena sederhana dan cepat, sedangkan \MxbaiEmb{} dapat digunakan untuk memperoleh respons awal yang rendah latensi. Tujuan tahap ini adalah memastikan pipeline dokumen, retrieval, prompt, dan jawaban berjalan dengan benar.
+
+Tahap kedua adalah evaluasi kualitas. Pada tahap ini, \QwenEmb{} perlu diuji sebagai pembanding karena menghasilkan kualitas retrieval lebih tinggi. Tim pengembang dapat menilai apakah peningkatan kualitas retrieval cukup signifikan untuk membenarkan tambahan waktu respons. Jika dokumen helpdesk banyak berisi prosedur formal, tahap ini penting untuk mengurangi risiko jawaban yang kurang tepat.
+
+Tahap ketiga adalah integrasi metadata. Jika sistem mulai digunakan dengan dokumen yang lebih banyak, metadata menjadi penting. Dokumen perlu diberi kategori, tanggal berlaku, unit pemilik, dan status validasi. Pada tahap ini, \PgVec{} menjadi opsi kuat karena metadata dapat dikelola menggunakan SQL dan digabungkan dengan pencarian vektor.
+
+Tahap keempat adalah optimasi produksi. Pada tahap ini, sistem perlu menguji concurrency, caching, monitoring, rate limiting, dan strategi fallback. Jika tim memilih Pinecone, evaluasi region dan biaya perlu dilakukan. Jika tim memilih ChromaDB atau \PgVec{}, evaluasi deployment server, backup, observability, dan keamanan perlu dilakukan.
+
+Checklist pemilihan konfigurasi adalah sebagai berikut:
+
+\begin{enumerate}[nolistsep]
+  \item Apabila target utama adalah retrieval tercepat, pilih ChromaDB dan pertimbangkan \MxbaiEmb{}.
+  \item Apabila target utama adalah kualitas dokumen hasil retrieval, pilih \QwenEmb{} walaupun waktu retrieval lebih tinggi.
+  \item Apabila sistem perlu metadata, SQL, dan integrasi data operasional, pilih \PgVec{} sebagai kandidat utama.
+  \item Apabila tim tidak ingin mengelola infrastruktur database, pertimbangkan Pinecone sebagai layanan cloud terkelola.
+  \item Apabila total latency masih tinggi setelah retrieval cepat, optimasi perlu diarahkan ke LLM, prompt, panjang konteks, dan caching.
+  \item Apabila sistem digunakan untuk keputusan sensitif, prioritaskan kualitas retrieval dan evaluasi manual jawaban.
+  \item Apabila corpus akan tumbuh besar, lakukan benchmark ulang dengan ukuran corpus produksi.
+\end{enumerate}
+
+\section{Keterbatasan Penelitian}
+\label{sec:keterbatasanpenelitian}
+
+Penelitian ini memiliki beberapa keterbatasan yang perlu diperhatikan ketika membaca hasil. Pertama, pengujian dilakukan pada satu lingkungan perangkat keras dan satu kondisi jaringan. Hasil Pinecone dapat berubah jika koneksi internet, lokasi region, atau kondisi jaringan berbeda. Hasil database lokal juga dapat berubah pada perangkat keras yang berbeda.
+
+Kedua, pengujian skalabilitas corpus dilakukan pada variasi 5, 10, 15, dan 20 dokumen. Rentang ini cukup untuk melihat pola awal, tetapi belum cukup untuk menyimpulkan performa pada skala produksi besar dengan ribuan atau jutaan dokumen. Oleh karena itu, kesimpulan skalabilitas dalam penelitian ini harus dibatasi pada rentang pengujian yang digunakan.
+
+Ketiga, pengujian utama menggunakan kueri answerable. Evaluasi no-answer tidak tersedia pada dataset benchmark yang digunakan. Akibatnya, penelitian ini belum dapat menyimpulkan kemampuan sistem dalam menolak pertanyaan yang tidak memiliki jawaban pada knowledge base. Dalam konteks helpdesk, kemampuan abstention penting agar sistem tidak memberikan jawaban yang tidak berdasar.
+
+Keempat, penelitian ini tidak mengevaluasi kualitas jawaban akhir secara manual oleh manusia. Metrik kualitas yang digunakan berfokus pada retrieval, yaitu precision, Hit@K, dan F1. Walaupun retrieval yang baik merupakan syarat penting untuk jawaban yang baik, kualitas jawaban akhir juga dipengaruhi oleh prompt, kemampuan LLM, dan cara konteks disusun.
+
+Kelima, penelitian ini tidak membandingkan biaya operasional secara kuantitatif. Pinecone memiliki karakteristik biaya layanan cloud, sedangkan ChromaDB dan \PgVec{} memiliki biaya infrastruktur lokal atau self-hosted. Analisis biaya dapat mengubah rekomendasi akhir pada organisasi yang memiliki batasan anggaran tertentu.
 
 \section{Saran}
 \label{chap:saran}
 
-Untuk pengembangan lebih lanjut pada \lipsum[1][1-3] antara lain:
+Untuk pengembangan lebih lanjut, penelitian berikutnya disarankan memperluas skala corpus secara signifikan. Pengujian dengan ratusan ribu atau jutaan chunk akan memberikan gambaran yang lebih realistis mengenai skalabilitas \textit{vector database} pada skenario produksi. Selain jumlah dokumen, pengujian juga perlu memasukkan jumlah pengguna paralel untuk mengukur throughput dan konsistensi respons ketika sistem menerima beban bersamaan.
+
+Penelitian berikutnya juga disarankan menambahkan evaluasi no-answer. Dalam sistem helpdesk, tidak semua pertanyaan pengguna memiliki jawaban pada knowledge base. Sistem yang baik harus mampu menolak atau menyatakan ketidaktahuan ketika informasi tidak tersedia. Evaluasi ini dapat dilakukan dengan menyiapkan kueri yang sengaja berada di luar cakupan dokumen dan mengukur abstention accuracy serta false positive rate.
+
+Selain itu, evaluasi kualitas jawaban akhir perlu dilakukan dengan bantuan evaluator manusia atau rubric otomatis yang lebih kaya. Metrik retrieval seperti precision dan Hit@K hanya mengukur apakah dokumen relevan berhasil ditemukan. Namun, jawaban akhir juga harus dinilai dari aspek kebenaran, kelengkapan, kejelasan, kesesuaian sumber, dan minimnya halusinasi.
+
+Pengembangan selanjutnya juga dapat mengevaluasi strategi RAG yang lebih kompleks, seperti reranking, hybrid search, metadata filtering, query rewriting, dan multi-stage retrieval. Strategi tersebut berpotensi meningkatkan kualitas retrieval tanpa harus mengganti database. Misalnya, \MxbaiEmb{} yang cepat dapat dikombinasikan dengan reranker untuk meningkatkan relevansi dokumen sebelum konteks diberikan kepada LLM.
+
+Dari sisi infrastruktur, penelitian lanjutan dapat membandingkan konfigurasi indeks yang berbeda pada setiap database. Pada \PgVec{}, pengaturan indeks dan parameter pencarian dapat mempengaruhi trade-off antara kecepatan dan akurasi. Pada Pinecone, pemilihan region, kelas layanan, dan konfigurasi indeks juga dapat mempengaruhi latensi. Pada ChromaDB, mode deployment dan storage backend dapat dievaluasi lebih lanjut untuk melihat batas performanya.
+
+Saran penelitian lanjutan dapat diringkas sebagai berikut:
 
 \begin{enumerate}[nolistsep]
-
-  \item Memperbaiki \lipsum[2][1-3]
-
-  \item \lipsum[2][4-6]
-
-  \item \lipsum[2][7-10]
-
+  \item Melakukan pengujian pada corpus yang lebih besar, minimal ribuan sampai jutaan chunk.
+  \item Menambahkan pengujian beban paralel untuk mengukur throughput, concurrency, dan stabilitas sistem.
+  \item Menambahkan evaluasi no-answer untuk menilai kemampuan sistem menolak pertanyaan di luar knowledge base.
+  \item Melakukan evaluasi manual terhadap jawaban akhir LLM berdasarkan akurasi, kelengkapan, dan kesesuaian sumber.
+  \item Menguji strategi optimasi RAG seperti reranking, hybrid search, metadata filtering, dan query rewriting.
+  \item Membandingkan konfigurasi indeks dan parameter pencarian pada setiap database.
+  \item Menambahkan analisis biaya agar rekomendasi lebih sesuai dengan kebutuhan implementasi nyata.
 \end{enumerate}
+
+\section{Penutup}
+\label{sec:penutupakhir}
+
+Penelitian ini menunjukkan bahwa pemilihan \textit{vector database} dan model embedding merupakan keputusan arsitektural yang berpengaruh langsung terhadap performa sistem RAG. ChromaDB unggul pada latensi retrieval, \PgVec{} menawarkan keseimbangan antara performa dan fleksibilitas data, sedangkan Pinecone menawarkan kemudahan operasional sebagai layanan cloud terkelola. Di sisi lain, \MxbaiEmb{} memberikan kecepatan tinggi, sedangkan \QwenEmb{} memberikan kualitas retrieval lebih baik.
+
+Dengan demikian, konfigurasi terbaik harus dipilih berdasarkan kebutuhan sistem. Jika target utama adalah respons cepat, ChromaDB dengan \MxbaiEmb{} menjadi pilihan paling kuat pada hasil pengujian ini. Jika target utama adalah kualitas retrieval, \QwenEmb{} lebih disarankan. Jika sistem membutuhkan integrasi data relasional, \PgVec{} menjadi pilihan yang praktis. Jika organisasi ingin mengurangi beban pengelolaan infrastruktur, Pinecone tetap menjadi opsi yang relevan meskipun latensinya lebih tinggi pada lingkungan pengujian ini.
+
+Hasil penelitian ini diharapkan dapat menjadi acuan awal bagi pengembang dan organisasi dalam memilih arsitektur \textit{vector database} untuk sistem chatbot helpdesk berbasis RAG. Temuan ini juga menunjukkan bahwa evaluasi RAG sebaiknya tidak hanya membandingkan database, tetapi juga memasukkan model embedding, kualitas retrieval, total latency, tail latency, dan kebutuhan operasional agar keputusan teknis yang diambil lebih tepat.
+
+\fussy
+\endgroup

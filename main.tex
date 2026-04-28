@@ -12,7 +12,7 @@
 \usepackage[singlespacing]{setspace}
 
 % Pengaturan detail pada file PDF
-\usepackage[pdfauthor={\@author},bookmarksnumbered,pdfborder={0 0 0}]{hyperref}
+\usepackage[bookmarksnumbered,pdfborder={0 0 0},hypertexnames=false]{hyperref}
 
 % Pengaturan jenis karakter
 \usepackage[utf8]{inputenc}
@@ -22,7 +22,7 @@
 \usepackage[table,xcdraw]{xcolor}
 
 % Pengaturan kutipan artikel
-\usepackage[style=apa, backend=biber]{biblatex}
+\usepackage[style=numeric, backend=biber, sorting=none]{biblatex}
 
 % Package lainnya
 \usepackage{changepage}
@@ -36,6 +36,8 @@
 \usepackage{tabularx}
 \usepackage{wrapfig}
 \usepackage{float}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
 
 % Definisi untuk "Hati ini sengaja dikosongkan"
 \patchcmd{\cleardoublepage}{\hbox{}}{
@@ -97,6 +99,7 @@
 \titlespacing{\subsubsection}{0ex}{0.5ex}{0ex}
 
 \input{pustaka/variables.tex}
+\hypersetup{pdfauthor={\authorname}}
 
 \input{pustaka/tanda-hubung.tex}
 
@@ -230,6 +233,7 @@
 \vspace{2ex}
 \renewcommand{\bibname}{}
 \begingroup
+\sloppy
 \def\chapter*#1{}
 \printbibliography
 \endgroup

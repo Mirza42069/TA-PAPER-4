@@ -1,83 +1,86 @@
 \chapter{PENDAHULUAN}
 \label{chap:pendahuluan}
 
-% Ubah bagian-bagian berikut dengan isi dari pendahuluan
-
-Penelitian ini dilatarbelakangi oleh \lipsum[1][1-5]
+\begingroup
+\sloppy
 
 \section{Latar Belakang}
 \label{sec:latarbelakang}
 
-Pesatnya perkembangan roket yang merupakan \lipsum[1]
+Perkembangan teknologi informasi telah mendorong organisasi untuk mencari cara yang lebih efisien dalam menyampaikan informasi dan memberikan layanan dukungan. Salah satu teknologi yang semakin populer adalah chatbot berbasis kecerdasan buatan (AI), yang mampu memberikan respons instan dan interaktif. Di era \textit{Large Language Models} (LLM) \parencite{minaee2024llmsurvey}, chatbot modern telah mengalami transformasi signifikan dalam kemampuan pemahaman dan generasi bahasa alami. Agar chatbot dapat menghasilkan jawaban yang relevan, faktual, dan kontekstual, diperlukan penerapan arsitektur \textit{Retrieval-Augmented Generation} (RAG) \parencite{lewis2020rag}. Arsitektur ini memungkinkan chatbot untuk mengakses basis pengetahuan (\textit{knowledge base}) yang besar dan dinamis, sehingga jawabannya tidak terbatas pada data latihnya saja. RAG telah terbukti efektif dalam berbagai domain aplikasi, termasuk pendidikan \parencite{li2025ragedu}, di mana akurasi informasi dan transparansi jawaban menjadi krusial.
 
-\lipsum[2]
+Kinerja sistem RAG sangat bergantung pada efisiensi proses retrieval (pengambilan informasi), di mana \textit{Vector Database} memegang peranan sentral \parencite{ma2025vectordb}. Komponen ini bertanggung jawab untuk menyimpan data dalam bentuk \textit{embedding} dan melakukan pencarian semantik berkecepatan tinggi. Seiring dengan berkembangnya ekosistem AI, kini tersedia beragam jenis \textit{vector database} dengan arsitektur yang berbeda-beda, mulai dari yang berjalan secara lokal (\textit{self-hosted}), ekstensi pada database relasional, hingga layanan terkelola di \textit{cloud} (\textit{managed cloud service}).
+
+Pemilihan arsitektur \textit{vector database} bukanlah keputusan sepele, karena ia merupakan faktor krusial yang secara langsung memengaruhi dua aspek vital dari sistem: kecepatan respons dan skalabilitas \parencite{ma2025vectordb}. Database yang tidak sesuai dapat menyebabkan latensi yang tinggi saat melayani kueri, serta kesulitan menangani peningkatan volume data dan jumlah pengguna secara bersamaan. Penelitian terkini menunjukkan bahwa berbagai teknik organisasi data dalam \textit{vector database}, seperti pendekatan partisi ganda yang diusulkan M-RAG \parencite{wang2024mrag}, dapat meningkatkan fokus pada memori penting dan mengurangi \textit{noise} dalam proses \textit{retrieval}. Fenomena ini menjadi sangat kritis dalam skenario \textit{chatbot helpdesk} yang menuntut respons cepat dan kemampuan untuk melayani banyak pengguna secara simultan. Oleh karena itu, penelitian untuk membandingkan pengaruh berbagai arsitektur \textit{vector database} terhadap performa sistem RAG menjadi sangat relevan dan diperlukan.
 
 \section{Permasalahan}
 \label{sec:permasalahan}
 
-Dari permasalahan tersebut maka \lipsum[1][1-6]
+Pada arsitektur RAG, pemilihan \textit{vector database} menjadi salah satu fondasi yang menentukan performa sistem secara keseluruhan. Perbedaan fundamental dalam arsitektur seperti cara data disimpan, diindeks, dan diakses akan berdampak langsung pada kecepatan dan kemampuan sistem untuk berkembang. Berdasarkan hal tersebut, rumusan masalah penelitian ini adalah:
+
+\begin{enumerate}[nolistsep]
+  \item Bagaimana pengaruh perbedaan arsitektur \textit{vector database} (Pinecone, ChromaDB, dan PostgreSQL+pgvector) terhadap kecepatan respons (\textit{query latency}) pada sistem \textit{chatbot helpdesk} berbasis RAG?
+
+  \item Bagaimana perbandingan skalabilitas dari masing-masing arsitektur \textit{vector database} ketika dihadapkan pada peningkatan volume \textit{query} yang diproses?
+
+  \item Apa saja \textit{trade-off} (pertukaran) antara performa, kompleksitas implementasi, dan karakteristik dari setiap jenis arsitektur \textit{vector database} dalam konteks aplikasi \textit{helpdesk}?
+\end{enumerate}
 
 \section{Tujuan}
 \label{sec:Tujuan}
 
-Tujuan dari \lipsum[1][1-3] adalah:
-
-\begin{enumerate}[nolistsep]
-
-  \item Membuat \lipsum[2][1-3]
-
-  \item \lipsum[3][1-3]
-
-\end{enumerate}
+Penelitian ini bertujuan untuk melakukan komparasi dan analisis kuantitatif terhadap tiga arsitektur \textit{vector database} (Pinecone, ChromaDB, dan PostgreSQL+pgvector) guna mengevaluasi pengaruhnya terhadap performa sistem RAG dalam skenario \textit{helpdesk}. Penelitian akan menganalisis dan mengukur kecepatan respons sistem, mengevaluasi skalabilitas setiap arsitektur, serta merumuskan rekomendasi berbasis data untuk menentukan arsitektur \textit{vector database} yang paling optimal.
 
 \section{Batasan Masalah}
 \label{sec:batasanmasalah}
 
-Batasan-batasan dari \lipsum[1][1-3] adalah:
+Penelitian ini dibatasi pada perbandingan tiga arsitektur \textit{vector database}: Pinecone (\textit{managed cloud}), ChromaDB (\textit{self-hosted}), dan PostgreSQL+pgvector (\textit{self-hosted} dengan Docker). Sumber data menggunakan dokumen \textit{guidebook} ITS sebagai \textit{knowledge base}. Evaluasi difokuskan pada metrik \textit{retrieval time}, \textit{LLM generation time}, dan \textit{total response time}. Penelitian menggunakan model \textit{pre-trained} tanpa \textit{fine-tuning}, dengan teknik \textit{chunking} yang diseragamkan untuk semua pengujian.
+
+\section{Manfaat}
+\label{sec:manfaat}
+
+Hasil penelitian ini diharapkan dapat memberikan:
 
 \begin{enumerate}[nolistsep]
+  \item \textbf{Manfaat Praktis}: Panduan teknis yang solid bagi para pengembang, arsitek sistem, dan organisasi dalam mengambil keputusan strategis saat memilih infrastruktur \textit{vector database} untuk aplikasi berbasis RAG. Dengan adanya perbandingan performa yang berbasis data, perusahaan dapat membangun sistem \textit{chatbot helpdesk} yang responsif dan skalabel.
 
-  \item Mempermudah \lipsum[2][1-3]
-
-  \item \lipsum[3][1-5]
-
-  \item \lipsum[4][1-5]
-
+  \item \textbf{Manfaat Akademis}: Kontribusi pada literatur akademis dengan menyajikan data empiris dan \textit{benchmark} performa dari berbagai arsitektur \textit{vector database} dalam implementasi sistem RAG, yang masih jarang dieksplorasi secara komparatif.
 \end{enumerate}
 
 \section{Sistematika Penulisan}
 \label{sec:sistematikapenulisan}
 
-Laporan penelitian tugas akhir ini terbagi menjadi \lipsum[1][1-3] yaitu:
+Laporan penelitian tugas akhir ini terbagi menjadi lima bab yaitu:
 
 \begin{enumerate}[nolistsep]
-
   \item \textbf{BAB I Pendahuluan}
 
-        Bab ini berisi \lipsum[2][1-5]
+        Bab ini berisi latar belakang, permasalahan, tujuan, batasan masalah, manfaat, dan sistematika penulisan.
 
         \vspace{2ex}
 
   \item \textbf{BAB II Tinjauan Pustaka}
 
-        Bab ini berisi \lipsum[3][1-5]
+        Bab ini berisi penelitian terdahulu dan dasar teori yang mendukung penelitian.
 
         \vspace{2ex}
 
   \item \textbf{BAB III Desain dan Implementasi Sistem}
 
-        Bab ini berisi \lipsum[4][1-5]
+        Bab ini berisi rancangan sistem, alur implementasi, dan konfigurasi arsitektur yang diuji.
 
         \vspace{2ex}
 
   \item \textbf{BAB IV Pengujian dan Analisa}
 
-        Bab ini berisi \lipsum[5][1-5]
+        Bab ini berisi skenario pengujian, hasil pengukuran, dan analisis performa sistem.
 
         \vspace{2ex}
 
   \item \textbf{BAB V Penutup}
 
-        Bab ini berisi \lipsum[6][1-5]
-
+        Bab ini berisi kesimpulan dan saran untuk pengembangan penelitian selanjutnya.
 \end{enumerate}
+
+\fussy
+\endgroup
