@@ -87,6 +87,63 @@ Pengujian dilakukan pada dua dataset hasil benchmark. Dataset pertama menggunaka
 
 Tabel \ref{tb:metadatadataset} menunjukkan bahwa kedua dataset memiliki rancangan pengujian yang sepadan. Keduanya menggunakan model LLM qwen3:8b. Oleh karena itu, perbandingan antara \QwenEmb{} dan \MxbaiEmb{} dapat dilakukan secara langsung. Perbedaan yang muncul pada hasil pengujian dapat dikaitkan dengan model \textit{embedding} dan database yang digunakan, bukan karena perbedaan jumlah kueri atau Top-K.
 
+Selain konfigurasi dataset utama tersebut, evaluasi kualitas \textit{retrieval} menggunakan kumpulan dokumen sumber pada folder \texttt{documents}. Setiap dokumen digunakan sebagai basis penyusunan lima kueri benchmark, sehingga terdapat 100 kueri dokumen-spesifik yang digunakan untuk mengukur \textit{precision}, Hit@K, dan F1. Daftar dokumen yang digunakan ditunjukkan pada Tabel \ref{tb:dokumenbenchmark}.
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{|r|p{0.73\textwidth}|r|}
+  \caption{Dokumen sumber benchmark dan jumlah kueri per dokumen}
+  \label{tb:dokumenbenchmark} \\
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{No.} & \textbf{Nama Dokumen} & \textbf{Kueri} \\
+  \hline
+  1 & Post-Doctoral-2026-1-1.pdf & 5 \\
+  \hline
+  2 & Panduan-RKI\_ITS\_2026-.pdf & 5 \\
+  \hline
+  3 & Panduan-Penelitian-Front-Tiers-Dana-Heti-1.pdf & 5 \\
+  \hline
+  4 & Panduan-PMKI\_ITS\_2026-1.pdf & 5 \\
+  \hline
+  5 & Panduan-Mahasiswa-Baru-DPTSI-2025\_revised-1.pdf & 5 \\
+  \hline
+  6 & Panduan-Kopra-by-Mandiri-Reports-Cek-Saldo.pdf & 5 \\
+  \hline
+  7 & Panduan-Kopra-by-Mandiri-Bill-Payment-ID.pdf & 5 \\
+  \hline
+  8 & PD\_DRPM\_ITS\_021\_Panduan-Fast-D\_Beasiswa-Unggulan\_GES.pdf & 5 \\
+  \hline
+  9 & PD-DRPM-ITS-026-Panduan-Insentif-Publikasi-Top-Tiers-Dana-EQUITY-WCU-Tahun-2026.pdf & 5 \\
+  \hline
+  10 & PD-DRPM-ITS-023-Panduan-Penelitian-dan-Abmas-Tahun-2026.pdf & 5 \\
+  \hline
+  11 & PD-DRPM-ITS-005-Panduan-Insentif-Publikasi-Terindeks-Dana-ITS-Tahun-2026.pdf & 5 \\
+  \hline
+  12 & PD-DRPM-ITS-0025-Panduan-Bantuan-Biaya-APC-Dana-EQUITY-WCU-Tahun-2026-1.pdf & 5 \\
+  \hline
+  13 & PD-DRPM-ITS-0024-Panduan-Bantuan-Biaya-APC-Dana-ITS-Tahun-2026.pdf & 5 \\
+  \hline
+  14 & PD-DRPM-ITS-002-Panduan-Abmas-ITS-Tahun-2026.pdf & 5 \\
+  \hline
+  15 & PD-DRPM-ITS-001-Panduan-Penelitian-Dana-ITS-Tahun-2026.pdf & 5 \\
+  \hline
+  16 & PANDUAN-RISET-JATIM-MELAJU-2026-PD-DRPM-ITS-022.pdf & 5 \\
+  \hline
+  17 & MAN 01 - Perjanjian Angkutan dengan Penumpang 2021.pdf & 5 \\
+  \hline
+  18 & General-Guidebook-for-International-Students\_July-2024.pdf & 5 \\
+  \hline
+  19 & Buku-Panduan-untuk-Corporate-User.pdf & 5 \\
+  \hline
+  20 & 2026\_Panduan-Riset-Penugasan-ITS-SRG-1.pdf & 5 \\
+  \hline
+  \multicolumn{2}{|r|}{\textbf{Total kueri dokumen-spesifik}} & \textbf{100} \\
+  \hline
+\end{longtable}
+\endgroup
+
 \section{Perbandingan Umum Antar Embedding dan Database}
 \label{sec:perbandinganumumembedding}
 
@@ -126,28 +183,29 @@ Pada Tabel \ref{tb:perbandinganembeddingdatabase}, label mxbai merujuk pada \Mxb
 
 Kedua, \QwenEmb{} menghasilkan kualitas retrieval yang lebih tinggi. Nilai F1 \QwenEmb{} adalah 63.20\%, sedangkan F1 \MxbaiEmb{} adalah 41.42\%. Selisihnya adalah 21.78 poin persentase. Hit@K \QwenEmb{} adalah 93.33\%, sedangkan \MxbaiEmb{} adalah 68.33\%, sehingga terdapat peningkatan 25 poin persentase. Dengan demikian, terdapat pertukaran yang jelas antara kecepatan dan kualitas. \MxbaiEmb{} lebih sesuai untuk sistem yang memprioritaskan latensi rendah, sedangkan \QwenEmb{} lebih sesuai ketika kualitas dokumen hasil retrieval menjadi prioritas.
 
-Visualisasi pada Gambar \ref{fig:retrievalmeanembedding} memperjelas jarak performa retrieval antara dua model embedding. Karena nilai \QwenEmb{} berada pada orde ribuan milidetik, sedangkan \MxbaiEmb{} berada pada puluhan sampai ratusan milidetik, grafik menggunakan skala logaritmik agar seluruh kombinasi tetap dapat dibandingkan dalam satu gambar. Grafik tersebut menunjukkan bahwa penggantian model embedding memberikan pengaruh yang jauh lebih besar daripada penggantian database.
+Visualisasi pada Gambar \ref{fig:retrievalmeanembedding} memperjelas rata-rata waktu retrieval pada setiap kombinasi database dan embedding. Agar mudah dibaca, grafik dibuat sebagai bar chart sederhana dan setiap bar menampilkan angka aktual dalam milidetik.
 
 \begin{figure}[H]
   \centering
   \begin{tikzpicture}
     \begin{axis}[
       ybar,
-      ymode=log,
-      width=0.92\textwidth,
-      height=0.42\textwidth,
-      bar width=9pt,
-      ylabel={Retrieval mean (ms, log)},
-      symbolic x coords={ChromaDB,PostgreSQL,Pinecone},
+      width=0.98\textwidth,
+      height=0.46\textwidth,
+      bar width=13pt,
+      ylabel={Retrieval mean (ms)},
+      symbolic x coords={qwen-Chroma,qwen-PostgreSQL,qwen-Pinecone,mxbai-Chroma,mxbai-PostgreSQL,mxbai-Pinecone},
       xtick=data,
-      ymin=10,
-      enlarge x limits=0.22,
-      legend style={at={(0.5,-0.20)},anchor=north,legend columns=2},
-      grid=both
+      xticklabel style={rotate=35,anchor=east,font=\scriptsize},
+      ymin=0,
+      ymax=2700,
+      enlarge x limits=0.10,
+      nodes near coords,
+      nodes near coords style={font=\tiny,rotate=90,anchor=west,yshift=2pt},
+      every node near coord/.append style={/pgf/number format/fixed,/pgf/number format/precision=2},
+      grid=major
     ]
-      \addplot coordinates {(ChromaDB,2017.26) (PostgreSQL,2047.04) (Pinecone,2408.71)};
-      \addplot coordinates {(ChromaDB,23.71) (PostgreSQL,76.46) (Pinecone,339.17)};
-      \legend{qwen3,mxbai}
+      \addplot coordinates {(qwen-Chroma,2017.26) (qwen-PostgreSQL,2047.04) (qwen-Pinecone,2408.71) (mxbai-Chroma,23.71) (mxbai-PostgreSQL,76.46) (mxbai-Pinecone,339.17)};
     \end{axis}
   \end{tikzpicture}
   \caption{Perbandingan retrieval mean antar embedding dan database}
@@ -161,20 +219,22 @@ Gambar \ref{fig:totalmedianembedding} menunjukkan bahwa perbedaan waktu total ti
   \begin{tikzpicture}
     \begin{axis}[
       ybar,
-      width=0.92\textwidth,
-      height=0.42\textwidth,
-      bar width=9pt,
+      width=0.98\textwidth,
+      height=0.46\textwidth,
+      bar width=13pt,
       ylabel={Total median (ms)},
-      symbolic x coords={ChromaDB,PostgreSQL,Pinecone},
+      symbolic x coords={qwen-Chroma,qwen-PostgreSQL,qwen-Pinecone,mxbai-Chroma,mxbai-PostgreSQL,mxbai-Pinecone},
       xtick=data,
+      xticklabel style={rotate=35,anchor=east,font=\scriptsize},
       ymin=0,
-      enlarge x limits=0.22,
-      legend style={at={(0.5,-0.20)},anchor=north,legend columns=2},
+      ymax=8700,
+      enlarge x limits=0.10,
+      nodes near coords,
+      nodes near coords style={font=\tiny,rotate=90,anchor=west,yshift=2pt},
+      every node near coord/.append style={/pgf/number format/fixed,/pgf/number format/precision=2},
       grid=major
     ]
-      \addplot coordinates {(ChromaDB,7495.94) (PostgreSQL,7428.89) (Pinecone,7892.04)};
-      \addplot coordinates {(ChromaDB,3180.87) (PostgreSQL,3247.85) (Pinecone,3577.19)};
-      \legend{qwen3,mxbai}
+      \addplot coordinates {(qwen-Chroma,7495.94) (qwen-PostgreSQL,7428.89) (qwen-Pinecone,7892.04) (mxbai-Chroma,3180.87) (mxbai-PostgreSQL,3247.85) (mxbai-Pinecone,3577.19)};
     \end{axis}
   \end{tikzpicture}
   \caption{Perbandingan total median antar embedding dan database}
@@ -188,16 +248,19 @@ Perbedaan kualitas retrieval ditunjukkan pada Gambar \ref{fig:kualitasembedding}
   \begin{tikzpicture}
     \begin{axis}[
       ybar,
-      width=0.82\textwidth,
-      height=0.40\textwidth,
+      width=0.90\textwidth,
+      height=0.42\textwidth,
       bar width=12pt,
       ylabel={Nilai (\%)},
       symbolic x coords={Precision,Hit@K,F1},
       xtick=data,
       ymin=0,
-      ymax=100,
+      ymax=110,
       enlarge x limits=0.25,
       legend style={at={(0.5,-0.20)},anchor=north,legend columns=2},
+      nodes near coords,
+      nodes near coords style={font=\scriptsize,anchor=south,yshift=1pt},
+      every node near coord/.append style={/pgf/number format/fixed,/pgf/number format/precision=2},
       grid=major
     ]
       \addplot coordinates {(Precision,52.67) (Hit@K,93.33) (F1,63.20)};
@@ -260,11 +323,11 @@ Dari sisi P95 total, ChromaDB memiliki nilai paling rendah sebesar 16302.22 ms. 
   \rowcolor[HTML]{C0C0C0}
   \textbf{Database} & \textbf{Precision} & \textbf{Hit@K} & \textbf{F1} & \textbf{Baris} \\
   \hline
-  Pinecone & 52.67\% & 93.33\% & 63.20\% & 60 \\
+  Pinecone & 52.67\% & 93.33\% & 63.20\% & 100 \\
   \hline
-  PostgreSQL & 52.67\% & 93.33\% & 63.20\% & 60 \\
+  PostgreSQL & 52.67\% & 93.33\% & 63.20\% & 100 \\
   \hline
-  ChromaDB & 52.67\% & 93.33\% & 63.20\% & 60 \\
+  ChromaDB & 52.67\% & 93.33\% & 63.20\% & 100 \\
   \hline
 \end{tabular}
 \end{table}
@@ -353,11 +416,11 @@ Pada P95 total, ChromaDB juga menjadi yang terbaik dengan 6629.15 ms. PostgreSQL
   \rowcolor[HTML]{C0C0C0}
   \textbf{Database} & \textbf{Precision} & \textbf{Hit@K} & \textbf{F1} & \textbf{Baris} \\
   \hline
-  Pinecone & 32.33\% & 68.33\% & 41.42\% & 60 \\
+  Pinecone & 32.33\% & 68.33\% & 41.42\% & 100 \\
   \hline
-  PostgreSQL & 32.33\% & 68.33\% & 41.42\% & 60 \\
+  PostgreSQL & 32.33\% & 68.33\% & 41.42\% & 100 \\
   \hline
-  ChromaDB & 32.33\% & 68.33\% & 41.42\% & 60 \\
+  ChromaDB & 32.33\% & 68.33\% & 41.42\% & 100 \\
   \hline
 \end{tabular}
 \end{table}
@@ -398,30 +461,31 @@ Tabel \ref{tb:mxbairepetisi} menunjukkan bahwa PostgreSQL dan ChromaDB memiliki 
 
 Pengujian sensitivitas Top-K dilakukan untuk mengetahui dampak perubahan jumlah dokumen yang diambil terhadap waktu retrieval. Nilai Top-K yang diuji adalah 1, 2, 3, 5, 8, 10, 15, dan 20. Tabel \ref{tb:topkqwen} dan Tabel \ref{tb:topkmxbai} menampilkan hasil lengkap untuk masing-masing model embedding.
 
-Grafik pada Gambar \ref{fig:topkqwen} dan Gambar \ref{fig:topkmxbai} digunakan untuk membaca pola perubahan Top-K dengan lebih cepat. Tabel tetap disertakan untuk menjaga ketelitian angka, sedangkan grafik membantu memperlihatkan apakah peningkatan Top-K menghasilkan tren kenaikan yang konsisten.
+Grafik pada Gambar \ref{fig:topkqwen} dan Gambar \ref{fig:topkmxbai} dibuat sederhana dengan membandingkan nilai awal Top-K 1 dan nilai akhir Top-K 20. Tabel tetap disertakan untuk nilai lengkap pada seluruh Top-K.
 
 \begin{figure}[H]
   \centering
   \begin{tikzpicture}
     \begin{axis}[
+      ybar,
       width=0.92\textwidth,
       height=0.42\textwidth,
-      xlabel={Top-K},
       ylabel={Mean retrieval (ms)},
-      xmin=1,
-      xmax=20,
+      symbolic x coords={Pinecone K1,Pinecone K20,PostgreSQL K1,PostgreSQL K20,ChromaDB K1,ChromaDB K20},
+      xtick=data,
+      xticklabel style={rotate=35,anchor=east,font=\scriptsize},
       ymin=0,
-      xtick={1,2,3,5,8,10,15,20},
-      legend style={at={(0.5,-0.20)},anchor=north,legend columns=3},
+      ymax=470,
+      bar width=12pt,
+      nodes near coords,
+      nodes near coords style={font=\tiny,rotate=90,anchor=west,yshift=2pt},
+      every node near coord/.append style={/pgf/number format/fixed,/pgf/number format/precision=2},
       grid=major
     ]
-      \addplot+[mark=*] coordinates {(1,400.17) (2,395.71) (3,369.99) (5,354.12) (8,405.58) (10,372.94) (15,423.60) (20,373.82)};
-      \addplot+[mark=square*] coordinates {(1,89.27) (2,90.02) (3,91.15) (5,91.50) (8,95.51) (10,95.65) (15,99.90) (20,103.15)};
-      \addplot+[mark=triangle*] coordinates {(1,69.96) (2,70.16) (3,70.12) (5,70.66) (8,70.30) (10,70.46) (15,71.09) (20,70.92)};
-      \legend{Pinecone,PostgreSQL,ChromaDB}
+      \addplot coordinates {(Pinecone K1,400.17) (Pinecone K20,373.82) (PostgreSQL K1,89.27) (PostgreSQL K20,103.15) (ChromaDB K1,69.96) (ChromaDB K20,70.92)};
     \end{axis}
   \end{tikzpicture}
-  \caption{Sensitivitas Top-K pada \QwenEmb{}}
+  \caption{Perbandingan Top-K 1 dan Top-K 20 pada \QwenEmb{}}
   \label{fig:topkqwen}
 \end{figure}
 
@@ -454,24 +518,25 @@ Pada \QwenEmb{}, ChromaDB menunjukkan performa paling stabil terhadap perubahan 
   \centering
   \begin{tikzpicture}
     \begin{axis}[
+      ybar,
       width=0.92\textwidth,
       height=0.42\textwidth,
-      xlabel={Top-K},
       ylabel={Mean retrieval (ms)},
-      xmin=1,
-      xmax=20,
+      symbolic x coords={Pinecone K1,Pinecone K20,PostgreSQL K1,PostgreSQL K20,ChromaDB K1,ChromaDB K20},
+      xtick=data,
+      xticklabel style={rotate=35,anchor=east,font=\scriptsize},
       ymin=0,
-      xtick={1,2,3,5,8,10,15,20},
-      legend style={at={(0.5,-0.20)},anchor=north,legend columns=3},
+      ymax=340,
+      bar width=12pt,
+      nodes near coords,
+      nodes near coords style={font=\tiny,rotate=90,anchor=west,yshift=2pt},
+      every node near coord/.append style={/pgf/number format/fixed,/pgf/number format/precision=2},
       grid=major
     ]
-      \addplot+[mark=*] coordinates {(1,296.69) (2,310.20) (3,287.91) (5,285.90) (8,285.03) (10,295.93) (15,290.14) (20,290.27)};
-      \addplot+[mark=square*] coordinates {(1,77.69) (2,77.54) (3,77.85) (5,78.21) (8,79.84) (10,79.45) (15,81.36) (20,80.75)};
-      \addplot+[mark=triangle*] coordinates {(1,23.90) (2,23.27) (3,24.15) (5,23.30) (8,24.41) (10,25.87) (15,25.30) (20,24.59)};
-      \legend{Pinecone,PostgreSQL,ChromaDB}
+      \addplot coordinates {(Pinecone K1,296.69) (Pinecone K20,290.27) (PostgreSQL K1,77.69) (PostgreSQL K20,80.75) (ChromaDB K1,23.90) (ChromaDB K20,24.59)};
     \end{axis}
   \end{tikzpicture}
-  \caption{Sensitivitas Top-K pada \MxbaiEmb{}}
+  \caption{Perbandingan Top-K 1 dan Top-K 20 pada \MxbaiEmb{}}
   \label{fig:topkmxbai}
 \end{figure}
 
@@ -505,30 +570,31 @@ Pada \MxbaiEmb{}, ChromaDB tetap menjadi database tercepat pada semua nilai Top-
 
 Pengujian skalabilitas corpus dilakukan dengan mengubah jumlah dokumen menjadi 5, 10, 15, dan 20. Pengujian ini tidak dimaksudkan untuk menyimpulkan skalabilitas pada skala produksi besar, tetapi untuk melihat apakah penambahan corpus pada rentang kecil hingga menengah menyebabkan perubahan waktu retrieval yang berarti.
 
-Gambar \ref{fig:skalabilitasqwen} dan Gambar \ref{fig:skalabilitasmxbai} menunjukkan bahwa perubahan ukuran corpus pada rentang pengujian belum menghasilkan kenaikan latensi yang tajam. Grafik ini penting karena tabel angka dapat menunjukkan nilai detail, tetapi pola kestabilan lebih mudah dibaca melalui garis tren.
+Gambar \ref{fig:skalabilitasqwen} dan Gambar \ref{fig:skalabilitasmxbai} membandingkan corpus terkecil dan terbesar, yaitu 5 dokumen dan 20 dokumen. Bentuk ini dipilih agar perubahan awal-akhir lebih mudah dibaca.
 
 \begin{figure}[H]
   \centering
   \begin{tikzpicture}
     \begin{axis}[
+      ybar,
       width=0.92\textwidth,
       height=0.42\textwidth,
-      xlabel={Jumlah dokumen},
       ylabel={Mean retrieval (ms)},
-      xmin=5,
-      xmax=20,
+      symbolic x coords={Pinecone D5,Pinecone D20,PostgreSQL D5,PostgreSQL D20,ChromaDB D5,ChromaDB D20},
+      xtick=data,
+      xticklabel style={rotate=35,anchor=east,font=\scriptsize},
       ymin=0,
-      xtick={5,10,15,20},
-      legend style={at={(0.5,-0.20)},anchor=north,legend columns=3},
+      ymax=460,
+      bar width=12pt,
+      nodes near coords,
+      nodes near coords style={font=\tiny,rotate=90,anchor=west,yshift=2pt},
+      every node near coord/.append style={/pgf/number format/fixed,/pgf/number format/precision=2},
       grid=major
     ]
-      \addplot+[mark=*] coordinates {(5,413.37) (10,386.58) (15,393.77) (20,381.30)};
-      \addplot+[mark=square*] coordinates {(5,77.88) (10,76.42) (15,77.42) (20,77.57)};
-      \addplot+[mark=triangle*] coordinates {(5,69.50) (10,73.66) (15,73.92) (20,72.49)};
-      \legend{Pinecone,PostgreSQL,ChromaDB}
+      \addplot coordinates {(Pinecone D5,413.37) (Pinecone D20,381.30) (PostgreSQL D5,77.88) (PostgreSQL D20,77.57) (ChromaDB D5,69.50) (ChromaDB D20,72.49)};
     \end{axis}
   \end{tikzpicture}
-  \caption{Skalabilitas corpus pada \QwenEmb{}}
+  \caption{Perbandingan corpus 5 dan 20 dokumen pada \QwenEmb{}}
   \label{fig:skalabilitasqwen}
 \end{figure}
 
@@ -560,24 +626,25 @@ Pada \QwenEmb{}, PostgreSQL menunjukkan waktu retrieval yang paling stabil ketik
   \centering
   \begin{tikzpicture}
     \begin{axis}[
+      ybar,
       width=0.92\textwidth,
       height=0.42\textwidth,
-      xlabel={Jumlah dokumen},
       ylabel={Mean retrieval (ms)},
-      xmin=5,
-      xmax=20,
+      symbolic x coords={Pinecone D5,Pinecone D20,PostgreSQL D5,PostgreSQL D20,ChromaDB D5,ChromaDB D20},
+      xtick=data,
+      xticklabel style={rotate=35,anchor=east,font=\scriptsize},
       ymin=0,
-      xtick={5,10,15,20},
-      legend style={at={(0.5,-0.20)},anchor=north,legend columns=3},
+      ymax=350,
+      bar width=12pt,
+      nodes near coords,
+      nodes near coords style={font=\tiny,rotate=90,anchor=west,yshift=2pt},
+      every node near coord/.append style={/pgf/number format/fixed,/pgf/number format/precision=2},
       grid=major
     ]
-      \addplot+[mark=*] coordinates {(5,318.40) (10,297.45) (15,301.09) (20,303.97)};
-      \addplot+[mark=square*] coordinates {(5,73.27) (10,71.75) (15,72.50) (20,72.79)};
-      \addplot+[mark=triangle*] coordinates {(5,23.76) (10,23.72) (15,24.76) (20,24.26)};
-      \legend{Pinecone,PostgreSQL,ChromaDB}
+      \addplot coordinates {(Pinecone D5,318.40) (Pinecone D20,303.97) (PostgreSQL D5,73.27) (PostgreSQL D20,72.79) (ChromaDB D5,23.76) (ChromaDB D20,24.26)};
     \end{axis}
   \end{tikzpicture}
-  \caption{Skalabilitas corpus pada \MxbaiEmb{}}
+  \caption{Perbandingan corpus 5 dan 20 dokumen pada \MxbaiEmb{}}
   \label{fig:skalabilitasmxbai}
 \end{figure}
 
