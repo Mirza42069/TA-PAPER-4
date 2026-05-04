@@ -39,6 +39,15 @@
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
 
+% Mengurangi ruang kosong berlebih di sekitar tabel dan gambar.
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{4pt}
+\setlength{\belowcaptionskip}{2pt}
+\setlength{\LTpre}{4pt}
+\setlength{\LTpost}{4pt}
+
 % Definisi untuk "Hati ini sengaja dikosongkan"
 \patchcmd{\cleardoublepage}{\hbox{}}{
   \thispagestyle{empty}

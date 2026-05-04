@@ -51,6 +51,25 @@ Alur kerja RAG dimulai ketika pengguna mengirim kueri, kemudian sistem mencari d
 
 Kemampuannya untuk menemukan data yang mirip secara kontekstual dengan sangat cepat menjadikannya komponen fundamental dalam sistem RAG \parencite{li2025ragedu}. Performa \textit{vector database}, terutama dalam hal \textit{query latency} dan skalabilitas, secara langsung memengaruhi pengalaman pengguna dan kapasitas sistem. Berbagai teknik pengindeksan dan strategi \textit{storage} telah dikembangkan untuk mengoptimalkan pencarian kemiripan vektor, termasuk algoritma \textit{Approximate Nearest Neighbor} (ANN) yang menjadi tulang punggung operasi \textit{vector database} modern \parencite{ma2025vectordb}.
 
+\subsection{Embedding dan Pencarian Semantik}
+\label{subsec:embeddingsemanticsearch}
+
+\textit{Embedding} adalah representasi numerik dari teks, dokumen, atau kueri dalam bentuk vektor berdimensi tinggi. Representasi ini dibuat agar teks yang memiliki makna mirip berada pada posisi yang berdekatan di ruang vektor. Dalam sistem RAG, dokumen sumber dan pertanyaan pengguna tidak dibandingkan hanya berdasarkan kesamaan kata, tetapi berdasarkan kedekatan makna yang dihitung melalui vektor embedding.
+
+\textit{Embedding model} adalah model yang bertugas mengubah teks menjadi embedding. Pada tahap ingesti, model ini mengubah potongan dokumen menjadi \textit{document embedding}. Pada tahap kueri, model yang sama mengubah pertanyaan pengguna menjadi \textit{query embedding}. Kedua jenis embedding tersebut harus dibuat oleh model yang sama agar berada pada ruang vektor yang sebanding.
+
+\textit{Semantic search} adalah proses pencarian berdasarkan kemiripan makna antara query embedding dan document embedding. Sistem menghitung skor kemiripan, kemudian mengambil dokumen dengan skor terbaik. Dalam penelitian ini, proses tersebut digunakan untuk memilih potongan dokumen yang paling relevan sebelum dikirim ke LLM sebagai konteks jawaban.
+
+Beberapa istilah penting dalam proses embedding dan pencarian semantik adalah sebagai berikut:
+
+\begin{enumerate}[nolistsep]
+  \item \textbf{Corpus}: kumpulan dokumen yang menjadi basis pengetahuan sistem.
+  \item \textbf{Chunk}: potongan kecil dari dokumen sumber yang dibuat agar retrieval lebih terarah dan konteks yang diberikan kepada LLM tidak terlalu besar.
+  \item \textbf{Query}: pertanyaan atau masukan pengguna yang digunakan untuk mencari dokumen relevan.
+  \item \textbf{Top-K}: jumlah maksimum dokumen teratas yang diambil dari hasil pencarian semantik. Jika Top-K bernilai 5, sistem mengambil sampai lima dokumen dengan skor kemiripan terbaik.
+  \item \textbf{Similarity Score}: nilai yang menunjukkan tingkat kemiripan antara query embedding dan document embedding. Semakin tinggi skor, semakin besar kemungkinan dokumen tersebut relevan terhadap kueri.
+\end{enumerate}
+
 \subsection{Arsitektur Vector Database yang Diuji}
 \label{subsec:arsitekturvectordatabase}
 
@@ -95,7 +114,7 @@ Ollama adalah platform perangkat lunak yang dirancang untuk menyederhanakan pros
 \subsection{Metrik Evaluasi Performa}
 \label{subsec:metrikevaluasi}
 
-Untuk membandingkan performa ketiga arsitektur \textit{vector database}, penelitian ini menggunakan beberapa metrik evaluasi:
+Untuk membandingkan performa ketiga arsitektur \textit{vector database}, penelitian ini menggunakan metrik latensi, metrik kualitas retrieval, dan metrik skalabilitas. Metrik latensi digunakan untuk melihat kecepatan sistem, sedangkan metrik kualitas retrieval digunakan untuk melihat apakah dokumen yang diambil benar-benar relevan dengan kueri.
 
 \begin{enumerate}[nolistsep]
   \item \textbf{Retrieval Time}: Waktu yang diperlukan untuk melakukan pencarian vektor dan mengambil dokumen yang relevan dari database.
@@ -103,6 +122,20 @@ Untuk membandingkan performa ketiga arsitektur \textit{vector database}, penelit
   \item \textbf{LLM Generation Time}: Waktu yang diperlukan oleh model bahasa untuk menghasilkan jawaban berdasarkan konteks yang diberikan.
 
   \item \textbf{Total Response Time}: Penjumlahan dari \textit{retrieval time} dan \textit{LLM generation time}, yang merepresentasikan waktu total yang dialami pengguna.
+
+  \item \textbf{Mean}: Nilai rata-rata dari seluruh hasil pengukuran. Metrik ini berguna untuk melihat performa umum, tetapi dapat dipengaruhi oleh nilai ekstrem atau \textit{outlier}.
+
+  \item \textbf{Median}: Nilai tengah dari seluruh hasil pengukuran setelah data diurutkan. Median digunakan untuk membaca pengalaman pengguna yang lebih umum karena lebih tahan terhadap \textit{outlier} dibandingkan mean.
+
+  \item \textbf{P95}: Nilai persentil ke-95, yaitu batas waktu ketika 95\% pengukuran berada di bawah nilai tersebut. P95 digunakan untuk melihat kondisi lambat atau \textit{tail latency} yang tetap penting pada sistem interaktif seperti chatbot.
+
+  \item \textbf{Precision}: Proporsi dokumen hasil retrieval yang benar-benar relevan. Jika sistem mengambil lima dokumen dan tiga di antaranya relevan, maka precision bernilai 3/5 atau 60\%.
+
+  \item \textbf{Recall}: Proporsi dokumen relevan yang berhasil ditemukan oleh sistem dari seluruh dokumen relevan yang seharusnya ditemukan. Recall menunjukkan seberapa lengkap sistem mengambil informasi yang benar.
+
+  \item \textbf{Hit@K}: Persentase kueri yang berhasil mendapatkan minimal satu dokumen relevan dalam K hasil teratas. Metrik ini penting pada RAG karena satu dokumen relevan saja dapat membantu LLM menghasilkan jawaban yang lebih tepat.
+
+  \item \textbf{F1 Score}: Rata-rata harmonis antara precision dan recall. F1 digunakan ketika evaluasi perlu menyeimbangkan ketepatan dokumen yang diambil dan kelengkapan dokumen relevan yang berhasil ditemukan.
 
   \item \textbf{Skalabilitas}: Kemampuan sistem untuk mempertahankan performa yang konsisten ketika jumlah \textit{query} meningkat.
 \end{enumerate}

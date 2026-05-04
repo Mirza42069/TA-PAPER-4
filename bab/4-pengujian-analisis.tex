@@ -8,16 +8,16 @@
 \newcommand{\PgVec}{PostgreSQL+\allowbreak pgvector}
 \newcommand{\ms}{\textit{ms}}
 
-Bab ini membahas hasil pengujian performa sistem \textit{chatbot helpdesk} berbasis \textit{Retrieval-Augmented Generation} (RAG). Pengujian dilakukan untuk membandingkan tiga arsitektur \textit{vector database}, yaitu Pinecone, \PgVec, dan ChromaDB. Fokus utama pengujian adalah waktu \textit{retrieval}, waktu respons total, kualitas pengambilan dokumen relevan, pengaruh perubahan nilai Top-K, serta skalabilitas ketika jumlah dokumen pada corpus berubah.
+Bab ini membahas hasil pengujian performa sistem \textit{chatbot helpdesk} berbasis \textit{Retrieval-Augmented Generation} (RAG). Pengujian dilakukan untuk membandingkan tiga arsitektur \textit{vector database}, yaitu Pinecone, \PgVec, dan ChromaDB. Fokus utama pengujian adalah waktu \textit{retrieval}, waktu respons total, kualitas pengambilan dokumen relevan, pengaruh perubahan nilai Top-K, serta indikasi skalabilitas ketika jumlah dokumen pada corpus berubah.
 
-Analisis pada bab ini menggunakan dua model \textit{embedding}, yaitu \QwenEmb{} dan \MxbaiEmb. Kedua model tersebut diuji pada tiga database yang sama. Dengan rancangan tersebut, hasil pengujian dapat digunakan untuk menjawab dua pertanyaan utama: pertama, database mana yang memberikan waktu \textit{retrieval} paling rendah; kedua, apakah pemilihan model \textit{embedding} memberikan pengaruh yang lebih besar daripada pemilihan database.
+Analisis pada bab ini menggunakan dua model \textit{embedding}, yaitu \QwenEmb{} dan \MxbaiEmb. Kedua model tersebut diuji pada tiga database yang sama. Dengan rancangan tersebut, hasil pengujian dapat digunakan untuk menjawab tiga pertanyaan utama: pertama, database mana yang memberikan waktu \textit{retrieval} paling rendah; kedua, bagaimana kestabilan waktu retrieval ketika Top-K dan ukuran corpus berubah; ketiga, apakah pemilihan model \textit{embedding} memberikan pengaruh yang lebih besar daripada pemilihan database.
 
 \section{Skenario Pengujian}
 \label{sec:skenariopengujian}
 
 Pengujian dilakukan dengan menjalankan kueri terhadap sistem RAG. Pada setiap kueri, sistem melakukan proses pencarian dokumen relevan pada \textit{vector database}, menyusun konteks dari hasil pencarian, kemudian mengirim konteks tersebut ke model bahasa untuk menghasilkan jawaban. Seluruh pengujian pada ringkasan utama menggunakan nilai Top-K sebesar 5, sehingga sistem mengambil lima dokumen teratas dari hasil pencarian semantik.
 
-Setiap dataset pengujian terdiri dari 100 kueri. Setiap kueri dijalankan sebanyak 5 repetisi, sehingga setiap kombinasi model \textit{embedding} dan database memiliki 500 hasil pengukuran. Model LLM yang digunakan pada kedua dataset adalah qwen3:8b. Perbedaan utama antar dataset terletak pada model \textit{embedding} yang digunakan.
+Setiap dataset pengujian terdiri dari 100 eksekusi kueri pada daftar benchmark. Jumlah tersebut bukan 100 pertanyaan unik, melainkan terdiri dari 60 kueri unik dan 40 kueri repetisi. Setiap eksekusi kueri kemudian dijalankan sebanyak 5 repetisi, sehingga setiap kombinasi model \textit{embedding} dan database memiliki 500 hasil pengukuran. Model LLM yang digunakan pada kedua dataset adalah qwen3:8b. Perbedaan utama antar dataset terletak pada model \textit{embedding} yang digunakan.
 
 \begin{longtable}{|p{0.25\textwidth}|p{0.25\textwidth}|p{0.38\textwidth}|}
   \caption{Konfigurasi umum pengujian}
@@ -32,17 +32,17 @@ Setiap dataset pengujian terdiri dari 100 kueri. Setiap kueri dijalankan sebanya
   \hline
   Vector database & Pinecone, \PgVec, ChromaDB & Tiga arsitektur database yang menjadi objek evaluasi. \\
   \hline
-  Jumlah kueri & 100 & Jumlah pertanyaan yang digunakan pada setiap dataset. \\
+  Jumlah kueri benchmark & 100 eksekusi & Terdiri dari 60 kueri unik dan 40 kueri repetisi. \\
   \hline
   Repetisi & 5 & Setiap kueri dijalankan lima kali untuk memperoleh hasil yang lebih stabil. \\
   \hline
   Top-K utama & 5 & Jumlah dokumen yang diambil pada pengujian utama. \\
   \hline
-  Jumlah data per kombinasi & 500 baris & Diperoleh dari 100 kueri dikalikan 5 repetisi. \\
+  Jumlah data per kombinasi & 500 baris & Diperoleh dari 100 eksekusi kueri dikalikan 5 repetisi. \\
   \hline
 \end{longtable}
 
-Metrik yang digunakan pada pengujian ini terdiri dari metrik latensi dan metrik kualitas. Metrik latensi meliputi rata-rata \textit{retrieval}, P95 \textit{retrieval}, rata-rata total, median total, dan P95 total. Metrik kualitas meliputi \textit{precision}, Hit@K, dan F1. Total latency perlu dianalisis bersama dengan \textit{retrieval latency} karena waktu total juga dipengaruhi oleh waktu generasi LLM dan variasi ekstrem pada beberapa kueri.
+Metrik yang digunakan pada pengujian ini terdiri dari metrik latensi dan metrik kualitas. Metrik latensi meliputi rata-rata \textit{retrieval}, P95 \textit{retrieval}, rata-rata total, median total, dan P95 total. Metrik kualitas meliputi \textit{precision}, Hit@K, dan F1. Total latency perlu dianalisis bersama dengan \textit{retrieval latency} karena waktu total juga dipengaruhi oleh waktu generasi LLM dan variasi ekstrem pada beberapa kueri. Pada penelitian ini, waktu retrieval mencakup query embedding, komunikasi ke database, similarity search, dan pengembalian dokumen. Khusus Pinecone, waktu tersebut juga mencakup latensi jaringan karena database berjalan sebagai layanan cloud.
 
 \begin{longtable}{|p{0.24\textwidth}|p{0.64\textwidth}|}
   \caption{Definisi metrik pengujian}
@@ -67,79 +67,85 @@ Metrik yang digunakan pada pengujian ini terdiri dari metrik latensi dan metrik 
   \hline
 \end{longtable}
 
+Interpretasi metrik pada bab ini perlu memperhatikan dua hal. Pertama, kualitas retrieval dibandingkan berdasarkan dokumen yang ditemukan, bukan kualitas jawaban akhir LLM. Kedua, istilah skalabilitas pada pengujian ini merujuk pada indikasi kestabilan waktu retrieval terhadap variasi Top-K dan ukuran corpus, bukan pengujian beban paralel pada skala produksi.
+
 \section{Ringkasan Dataset Pengujian}
 \label{sec:ringkasandatasetpengujian}
 
 Pengujian dilakukan pada dua dataset hasil benchmark. Dataset pertama menggunakan \QwenEmb{}, sedangkan dataset kedua menggunakan \MxbaiEmb{}. Kedua dataset menggunakan model LLM, jumlah kueri, jumlah repetisi, Top-K, dan daftar database yang sama. Ringkasan metadata pengujian ditunjukkan pada Tabel \ref{tb:metadatadataset}.
 
-\begin{longtable}{|p{0.20\textwidth}|p{0.32\textwidth}|r|r|r|}
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{|p{0.17\textwidth}|p{0.29\textwidth}|r|r|r|r|}
   \caption{Metadata dataset benchmark}
   \label{tb:metadatadataset} \\
   \hline
   \rowcolor[HTML]{C0C0C0}
-  \textbf{Dataset} & \textbf{Embedding} & \textbf{Kueri} & \textbf{Repetisi} & \textbf{Top-K} \\
+  \textbf{Dataset} & \textbf{Embedding} & \textbf{Kueri Unik} & \textbf{Kueri Repetisi} & \textbf{Eksekusi} & \textbf{Top-K} \\
   \hline
-  Dataset 1 & \QwenEmb{} & 100 & 5 & 5 \\
+  Dataset 1 & \QwenEmb{} & 60 & 40 & 100 & 5 \\
   \hline
-  Dataset 2 & \MxbaiEmb{} & 100 & 5 & 5 \\
+  Dataset 2 & \MxbaiEmb{} & 60 & 40 & 100 & 5 \\
   \hline
 \end{longtable}
+\endgroup
 
-Tabel \ref{tb:metadatadataset} menunjukkan bahwa kedua dataset memiliki rancangan pengujian yang sepadan. Keduanya menggunakan model LLM qwen3:8b. Oleh karena itu, perbandingan antara \QwenEmb{} dan \MxbaiEmb{} dapat dilakukan secara langsung. Perbedaan yang muncul pada hasil pengujian dapat dikaitkan dengan model \textit{embedding} dan database yang digunakan, bukan karena perbedaan jumlah kueri atau Top-K.
+Tabel \ref{tb:metadatadataset} menunjukkan bahwa kedua dataset memiliki rancangan pengujian yang sepadan. Keduanya menggunakan 60 kueri unik dan 40 kueri repetisi, sehingga total eksekusi kueri pada daftar benchmark adalah 100. Keduanya juga menggunakan model LLM qwen3:8b dan Top-K yang sama. Oleh karena itu, perbandingan antara \QwenEmb{} dan \MxbaiEmb{} dapat dilakukan secara langsung. Perbedaan yang muncul pada hasil pengujian dapat dikaitkan dengan model \textit{embedding} dan database yang digunakan, bukan karena perbedaan jumlah kueri atau Top-K.
 
-Selain konfigurasi dataset utama tersebut, evaluasi kualitas \textit{retrieval} menggunakan kumpulan dokumen sumber pada folder \texttt{documents}. Setiap dokumen digunakan sebagai basis penyusunan lima kueri benchmark, sehingga terdapat 100 kueri dokumen-spesifik yang digunakan untuk mengukur \textit{precision}, Hit@K, dan F1. Daftar dokumen yang digunakan ditunjukkan pada Tabel \ref{tb:dokumenbenchmark}.
+Selain konfigurasi dataset utama tersebut, evaluasi kualitas \textit{retrieval} menggunakan kumpulan dokumen sumber pada folder \texttt{documents}. Setiap dokumen digunakan sebagai basis penyusunan tiga kueri unik dan dua kueri repetisi, sehingga totalnya adalah lima eksekusi kueri per dokumen. Dengan 20 dokumen, jumlah keseluruhan menjadi 60 kueri unik, 40 kueri repetisi, dan 100 eksekusi kueri dokumen-spesifik. Daftar dokumen yang digunakan ditunjukkan pada Tabel \ref{tb:dokumenbenchmark}.
 
 \begingroup
 \scriptsize
 \setlength{\tabcolsep}{3pt}
-\begin{longtable}{|r|p{0.73\textwidth}|r|}
-  \caption{Dokumen sumber benchmark dan jumlah kueri per dokumen}
+\begin{longtable}{|r|p{0.58\textwidth}|r|r|r|}
+  \caption{Dokumen sumber benchmark dan komposisi kueri per dokumen}
   \label{tb:dokumenbenchmark} \\
   \hline
   \rowcolor[HTML]{C0C0C0}
-  \textbf{No.} & \textbf{Nama Dokumen} & \textbf{Kueri} \\
+  \textbf{No.} & \textbf{Nama Dokumen} & \textbf{Unik} & \textbf{Repetisi} & \textbf{Total} \\
   \hline
-  1 & Post-Doctoral-2026-1-1.pdf & 5 \\
+  1 & Post-Doctoral-2026-1-1.pdf & 3 & 2 & 5 \\
   \hline
-  2 & Panduan-RKI\_ITS\_2026-.pdf & 5 \\
+  2 & Panduan-RKI\_ITS\_2026-.pdf & 3 & 2 & 5 \\
   \hline
-  3 & Panduan-Penelitian-Front-Tiers-Dana-Heti-1.pdf & 5 \\
+  3 & Panduan-Penelitian-Front-Tiers-Dana-Heti-1.pdf & 3 & 2 & 5 \\
   \hline
-  4 & Panduan-PMKI\_ITS\_2026-1.pdf & 5 \\
+  4 & Panduan-PMKI\_ITS\_2026-1.pdf & 3 & 2 & 5 \\
   \hline
-  5 & Panduan-Mahasiswa-Baru-DPTSI-2025\_revised-1.pdf & 5 \\
+  5 & Panduan-Mahasiswa-Baru-DPTSI-2025\_revised-1.pdf & 3 & 2 & 5 \\
   \hline
-  6 & Panduan-Kopra-by-Mandiri-Reports-Cek-Saldo.pdf & 5 \\
+  6 & Panduan-Kopra-by-Mandiri-Reports-Cek-Saldo.pdf & 3 & 2 & 5 \\
   \hline
-  7 & Panduan-Kopra-by-Mandiri-Bill-Payment-ID.pdf & 5 \\
+  7 & Panduan-Kopra-by-Mandiri-Bill-Payment-ID.pdf & 3 & 2 & 5 \\
   \hline
-  8 & PD\_DRPM\_ITS\_021\_Panduan-Fast-D\_Beasiswa-Unggulan\_GES.pdf & 5 \\
+  8 & PD\_DRPM\_ITS\_021\_Panduan-Fast-D\_Beasiswa-Unggulan\_GES.pdf & 3 & 2 & 5 \\
   \hline
-  9 & PD-DRPM-ITS-026-Panduan-Insentif-Publikasi-Top-Tiers-Dana-EQUITY-WCU-Tahun-2026.pdf & 5 \\
+  9 & PD-DRPM-ITS-026-Panduan-Insentif-Publikasi-Top-Tiers-Dana-EQUITY-WCU-Tahun-2026.pdf & 3 & 2 & 5 \\
   \hline
-  10 & PD-DRPM-ITS-023-Panduan-Penelitian-dan-Abmas-Tahun-2026.pdf & 5 \\
+  10 & PD-DRPM-ITS-023-Panduan-Penelitian-dan-Abmas-Tahun-2026.pdf & 3 & 2 & 5 \\
   \hline
-  11 & PD-DRPM-ITS-005-Panduan-Insentif-Publikasi-Terindeks-Dana-ITS-Tahun-2026.pdf & 5 \\
+  11 & PD-DRPM-ITS-005-Panduan-Insentif-Publikasi-Terindeks-Dana-ITS-Tahun-2026.pdf & 3 & 2 & 5 \\
   \hline
-  12 & PD-DRPM-ITS-0025-Panduan-Bantuan-Biaya-APC-Dana-EQUITY-WCU-Tahun-2026-1.pdf & 5 \\
+  12 & PD-DRPM-ITS-0025-Panduan-Bantuan-Biaya-APC-Dana-EQUITY-WCU-Tahun-2026-1.pdf & 3 & 2 & 5 \\
   \hline
-  13 & PD-DRPM-ITS-0024-Panduan-Bantuan-Biaya-APC-Dana-ITS-Tahun-2026.pdf & 5 \\
+  13 & PD-DRPM-ITS-0024-Panduan-Bantuan-Biaya-APC-Dana-ITS-Tahun-2026.pdf & 3 & 2 & 5 \\
   \hline
-  14 & PD-DRPM-ITS-002-Panduan-Abmas-ITS-Tahun-2026.pdf & 5 \\
+  14 & PD-DRPM-ITS-002-Panduan-Abmas-ITS-Tahun-2026.pdf & 3 & 2 & 5 \\
   \hline
-  15 & PD-DRPM-ITS-001-Panduan-Penelitian-Dana-ITS-Tahun-2026.pdf & 5 \\
+  15 & PD-DRPM-ITS-001-Panduan-Penelitian-Dana-ITS-Tahun-2026.pdf & 3 & 2 & 5 \\
   \hline
-  16 & PANDUAN-RISET-JATIM-MELAJU-2026-PD-DRPM-ITS-022.pdf & 5 \\
+  16 & PANDUAN-RISET-JATIM-MELAJU-2026-PD-DRPM-ITS-022.pdf & 3 & 2 & 5 \\
   \hline
-  17 & MAN 01 - Perjanjian Angkutan dengan Penumpang 2021.pdf & 5 \\
+  17 & MAN 01 - Perjanjian Angkutan dengan Penumpang 2021.pdf & 3 & 2 & 5 \\
   \hline
-  18 & General-Guidebook-for-International-Students\_July-2024.pdf & 5 \\
+  18 & General-Guidebook-for-International-Students\_July-2024.pdf & 3 & 2 & 5 \\
   \hline
-  19 & Buku-Panduan-untuk-Corporate-User.pdf & 5 \\
+  19 & Buku-Panduan-untuk-Corporate-User.pdf & 3 & 2 & 5 \\
   \hline
-  20 & 2026\_Panduan-Riset-Penugasan-ITS-SRG-1.pdf & 5 \\
+  20 & 2026\_Panduan-Riset-Penugasan-ITS-SRG-1.pdf & 3 & 2 & 5 \\
   \hline
-  \multicolumn{2}{|r|}{\textbf{Total kueri dokumen-spesifik}} & \textbf{100} \\
+  \multicolumn{2}{|r|}{\textbf{Total kueri dokumen-spesifik}} & \textbf{60} & \textbf{40} & \textbf{100} \\
   \hline
 \end{longtable}
 \endgroup
@@ -152,7 +158,7 @@ Perbandingan awal dilakukan dengan melihat seluruh kombinasi model \textit{embed
 \begingroup
 \footnotesize
 \setlength{\tabcolsep}{3pt}
-\begin{table}[H]
+\begin{table}[!htbp]
   \centering
   \caption{Perbandingan performa antar embedding dan database}
   \label{tb:perbandinganembeddingdatabase}
@@ -185,7 +191,7 @@ Kedua, \QwenEmb{} menghasilkan kualitas retrieval yang lebih tinggi. Nilai F1 \Q
 
 Visualisasi pada Gambar \ref{fig:retrievalmeanembedding} memperjelas rata-rata waktu retrieval pada setiap kombinasi database dan embedding. Agar mudah dibaca, grafik dibuat sebagai bar chart sederhana dan setiap bar menampilkan angka aktual dalam milidetik.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}
     \begin{axis}[
@@ -214,7 +220,7 @@ Visualisasi pada Gambar \ref{fig:retrievalmeanembedding} memperjelas rata-rata w
 
 Gambar \ref{fig:totalmedianembedding} menunjukkan bahwa perbedaan waktu total tidak sebesar perbedaan waktu retrieval. Hal ini terjadi karena waktu total juga mencakup proses generasi LLM. Pada \QwenEmb{}, median total berada pada rentang sekitar 7.4 sampai 7.9 detik. Pada \MxbaiEmb{}, median total berada pada rentang sekitar 3.1 sampai 3.6 detik. Dengan demikian, embedding yang lebih cepat tetap memberikan keuntungan end-to-end, tetapi dampaknya tertahan oleh komponen LLM generation.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}
     \begin{axis}[
@@ -243,7 +249,7 @@ Gambar \ref{fig:totalmedianembedding} menunjukkan bahwa perbedaan waktu total ti
 
 Perbedaan kualitas retrieval ditunjukkan pada Gambar \ref{fig:kualitasembedding}. Nilai precision, Hit@K, dan F1 tidak berubah antar database pada model embedding yang sama, sehingga grafik difokuskan pada perbandingan embedding. \QwenEmb{} unggul pada semua metrik kualitas, sedangkan \MxbaiEmb{} unggul pada sisi latensi. Pola ini menjadi dasar utama pembahasan trade-off pada bagian akhir bab.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}
     \begin{axis}[
@@ -283,7 +289,7 @@ Dataset pertama menggunakan \QwenEmb{}. Hasil pengujian menunjukkan bahwa seluru
 \begingroup
 \scriptsize
 \setlength{\tabcolsep}{2pt}
-\begin{table}[H]
+\begin{table}[!htbp]
   \centering
   \caption{Ringkasan kecepatan \QwenEmb{}}
   \label{tb:qwenkecepatan}
@@ -314,7 +320,7 @@ Dari sisi P95 total, ChromaDB memiliki nilai paling rendah sebesar 16302.22 ms. 
 \subsection{Kualitas Retrieval}
 \label{subsec:qwenkualitas}
 
-\begin{table}[H]
+\begin{table}[!htbp]
   \centering
   \caption{Kualitas retrieval \QwenEmb{}}
   \label{tb:qwenkualitas}
@@ -342,7 +348,7 @@ Nilai Hit@K sebesar 93.33\% menunjukkan bahwa sebagian besar kueri berhasil mend
 \begingroup
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\begin{table}[H]
+\begin{table}[!htbp]
   \centering
   \caption{Stabilitas repetisi \QwenEmb{} berdasarkan retrieval mean}
   \label{tb:qwenrepetisi}
@@ -376,7 +382,7 @@ Dataset kedua menggunakan \MxbaiEmb{}. Pada dataset ini, seluruh database mengha
 \begingroup
 \scriptsize
 \setlength{\tabcolsep}{2pt}
-\begin{table}[H]
+\begin{table}[!htbp]
   \centering
   \caption{Ringkasan kecepatan \MxbaiEmb{}}
   \label{tb:mxbaikecepatan}
@@ -407,7 +413,7 @@ Pada P95 total, ChromaDB juga menjadi yang terbaik dengan 6629.15 ms. PostgreSQL
 \subsection{Kualitas Retrieval}
 \label{subsec:mxbaikualitas}
 
-\begin{table}[H]
+\begin{table}[!htbp]
   \centering
   \caption{Kualitas retrieval \MxbaiEmb{}}
   \label{tb:mxbaikualitas}
@@ -433,7 +439,7 @@ Tabel \ref{tb:mxbaikualitas} memperlihatkan bahwa kualitas retrieval \MxbaiEmb{}
 \begingroup
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\begin{table}[H]
+\begin{table}[!htbp]
   \centering
   \caption{Stabilitas repetisi \MxbaiEmb{} berdasarkan retrieval mean}
   \label{tb:mxbairepetisi}
@@ -463,7 +469,7 @@ Pengujian sensitivitas Top-K dilakukan untuk mengetahui dampak perubahan jumlah 
 
 Grafik pada Gambar \ref{fig:topkqwen} dan Gambar \ref{fig:topkmxbai} dibuat sederhana dengan membandingkan nilai awal Top-K 1 dan nilai akhir Top-K 20. Tabel tetap disertakan untuk nilai lengkap pada seluruh Top-K.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}
     \begin{axis}[
@@ -492,7 +498,7 @@ Grafik pada Gambar \ref{fig:topkqwen} dan Gambar \ref{fig:topkmxbai} dibuat sede
 \begingroup
 \scriptsize
 \setlength{\tabcolsep}{2pt}
-\begin{table}[H]
+\begin{table}[!htbp]
   \centering
   \caption{Sensitivitas Top-K pada \QwenEmb{} berdasarkan mean retrieval}
   \label{tb:topkqwen}
@@ -514,7 +520,7 @@ Grafik pada Gambar \ref{fig:topkqwen} dan Gambar \ref{fig:topkmxbai} dibuat sede
 
 Pada \QwenEmb{}, ChromaDB menunjukkan performa paling stabil terhadap perubahan Top-K. Nilainya hanya bergerak dari 69.96 ms pada Top-K 1 menjadi 70.92 ms pada Top-K 20. PostgreSQL menunjukkan kenaikan lebih jelas dari 89.27 ms menjadi 103.15 ms. Pinecone tidak menunjukkan pola kenaikan yang konsisten, tetapi nilainya tetap lebih tinggi daripada PostgreSQL dan ChromaDB pada seluruh nilai Top-K.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}
     \begin{axis}[
@@ -543,7 +549,7 @@ Pada \QwenEmb{}, ChromaDB menunjukkan performa paling stabil terhadap perubahan 
 \begingroup
 \scriptsize
 \setlength{\tabcolsep}{2pt}
-\begin{table}[H]
+\begin{table}[!htbp]
   \centering
   \caption{Sensitivitas Top-K pada \MxbaiEmb{} berdasarkan mean retrieval}
   \label{tb:topkmxbai}
@@ -565,14 +571,14 @@ Pada \QwenEmb{}, ChromaDB menunjukkan performa paling stabil terhadap perubahan 
 
 Pada \MxbaiEmb{}, ChromaDB tetap menjadi database tercepat pada semua nilai Top-K. PostgreSQL juga stabil, tetapi selalu lebih lambat daripada ChromaDB. Pinecone kembali menjadi database paling lambat. Hasil ini menunjukkan bahwa peningkatan Top-K hingga 20 tidak memberikan dampak besar pada ChromaDB dan PostgreSQL, sedangkan Pinecone lebih dipengaruhi oleh variasi latensi layanan.
 
-\section{Analisis Skalabilitas Corpus}
+\section{Analisis Indikasi Skalabilitas Corpus}
 \label{sec:analisisskalabilitascorpus}
 
-Pengujian skalabilitas corpus dilakukan dengan mengubah jumlah dokumen menjadi 5, 10, 15, dan 20. Pengujian ini tidak dimaksudkan untuk menyimpulkan skalabilitas pada skala produksi besar, tetapi untuk melihat apakah penambahan corpus pada rentang kecil hingga menengah menyebabkan perubahan waktu retrieval yang berarti.
+Pengujian indikasi skalabilitas corpus dilakukan dengan mengubah jumlah dokumen menjadi 5, 10, 15, dan 20. Pengujian ini tidak dimaksudkan untuk menyimpulkan skalabilitas pada skala produksi besar, tetapi untuk melihat apakah penambahan corpus pada rentang kecil hingga menengah menyebabkan perubahan waktu retrieval yang berarti. Dengan demikian, hasil pada bagian ini dibaca sebagai pengamatan awal terhadap kestabilan retrieval, bukan sebagai hasil \textit{stress test} atau \textit{load test}.
 
 Gambar \ref{fig:skalabilitasqwen} dan Gambar \ref{fig:skalabilitasmxbai} membandingkan corpus terkecil dan terbesar, yaitu 5 dokumen dan 20 dokumen. Bentuk ini dipilih agar perubahan awal-akhir lebih mudah dibaca.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}
     \begin{axis}[
@@ -601,9 +607,9 @@ Gambar \ref{fig:skalabilitasqwen} dan Gambar \ref{fig:skalabilitasmxbai} memband
 \begingroup
 \footnotesize
 \setlength{\tabcolsep}{5pt}
-\begin{table}[H]
+\begin{table}[!htbp]
   \centering
-  \caption{Skalabilitas corpus pada \QwenEmb{} berdasarkan mean retrieval}
+  \caption{Indikasi skalabilitas corpus pada \QwenEmb{} berdasarkan mean retrieval}
   \label{tb:skalabilitasqwen}
 \begin{tabular}{|p{0.16\textwidth}|r|r|r|r|}
   \hline
@@ -622,7 +628,7 @@ Gambar \ref{fig:skalabilitasqwen} dan Gambar \ref{fig:skalabilitasmxbai} memband
 
 Pada \QwenEmb{}, PostgreSQL menunjukkan waktu retrieval yang paling stabil ketika jumlah dokumen berubah. Nilainya berada di rentang 76.42 ms sampai 77.88 ms. ChromaDB juga stabil, dengan rentang 69.50 ms sampai 73.92 ms. Pinecone memiliki nilai lebih tinggi, tetapi tidak meningkat secara konsisten ketika jumlah dokumen bertambah. Hal ini menunjukkan bahwa dalam rentang 5 sampai 20 dokumen, ukuran corpus belum menjadi faktor dominan bagi Pinecone.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}
     \begin{axis}[
@@ -651,9 +657,9 @@ Pada \QwenEmb{}, PostgreSQL menunjukkan waktu retrieval yang paling stabil ketik
 \begingroup
 \footnotesize
 \setlength{\tabcolsep}{5pt}
-\begin{table}[H]
+\begin{table}[!htbp]
   \centering
-  \caption{Skalabilitas corpus pada \MxbaiEmb{} berdasarkan mean retrieval}
+  \caption{Indikasi skalabilitas corpus pada \MxbaiEmb{} berdasarkan mean retrieval}
   \label{tb:skalabilitasmxbai}
 \begin{tabular}{|p{0.16\textwidth}|r|r|r|r|}
   \hline
@@ -684,7 +690,7 @@ Pada dataset \MxbaiEmb{}, P95 total lebih rendah dibandingkan \QwenEmb{}. Chroma
 \begingroup
 \scriptsize
 \setlength{\tabcolsep}{2pt}
-\begin{table}[H]
+\begin{table}[!htbp]
   \centering
   \caption{Ringkasan tail latency dan rentang total waktu respons}
   \label{tb:taillatencyoutlier}
@@ -725,7 +731,7 @@ Pada \QwenEmb{}, proporsi retrieval terhadap total mean berada pada kisaran 19.9
 
 Pada \MxbaiEmb{}, proporsi retrieval jauh lebih kecil. ChromaDB hanya menggunakan sekitar 0.64\% dari total mean untuk retrieval, PostgreSQL sekitar 2.05\%, dan Pinecone sekitar 8.19\%. Dengan demikian, pada konfigurasi \MxbaiEmb{} terutama ChromaDB, bottleneck utama tidak lagi berada pada retrieval, melainkan pada generasi jawaban oleh LLM. Ini berarti peningkatan performa berikutnya perlu diarahkan pada optimasi LLM, prompt, panjang konteks, dan strategi caching.
 
-\begin{table}[H]
+\begin{table}[!htbp]
   \centering
   \caption{Proporsi retrieval mean terhadap total mean}
   \label{tb:proporsiretrievaltotal}
@@ -762,7 +768,7 @@ Untuk memberikan gambaran yang lebih praktis, setiap kombinasi database dan embe
 
 Jika prioritasnya adalah retrieval tercepat, konfigurasi terbaik adalah ChromaDB dengan \MxbaiEmb{} karena hanya membutuhkan 23.71 ms. Jika prioritasnya adalah total median tercepat, konfigurasi terbaik juga ChromaDB dengan \MxbaiEmb{} dengan median total 3180.87 ms. Jika prioritasnya adalah kualitas retrieval, seluruh database dengan \QwenEmb{} lebih unggul karena memiliki F1 63.20\% dan Hit@K 93.33\%.
 
-\begin{table}[H]
+\begin{table}[!htbp]
   \centering
   \caption{Ranking konfigurasi berdasarkan kebutuhan sistem}
   \label{tb:rankingkonfigurasi}
@@ -801,7 +807,7 @@ Untuk implementasi jangka panjang, \PgVec{} dapat menjadi kandidat yang menarik 
 
 Pinecone dapat dipertimbangkan jika sistem akan dikelola oleh tim yang tidak ingin menjalankan database sendiri. Meskipun latensinya lebih tinggi pada pengujian ini, Pinecone mengurangi kompleksitas pengelolaan infrastruktur. Untuk organisasi dengan kebutuhan skalabilitas cloud dan tim operasional terbatas, trade-off ini dapat diterima.
 
-\begin{table}[H]
+\begin{table}[!htbp]
   \centering
   \caption{Implikasi hasil benchmark untuk implementasi helpdesk}
   \label{tb:implikasihelpdesk}

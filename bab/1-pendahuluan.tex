@@ -13,6 +13,8 @@ Kinerja sistem RAG sangat bergantung pada efisiensi proses retrieval (pengambila
 
 Pemilihan arsitektur \textit{vector database} bukanlah keputusan sepele, karena ia merupakan faktor krusial yang secara langsung memengaruhi dua aspek vital dari sistem: kecepatan respons dan skalabilitas \parencite{ma2025vectordb}. Database yang tidak sesuai dapat menyebabkan latensi yang tinggi saat melayani kueri, serta kesulitan menangani peningkatan volume data dan jumlah pengguna secara bersamaan. Penelitian terkini menunjukkan bahwa berbagai teknik organisasi data dalam \textit{vector database}, seperti pendekatan partisi ganda yang diusulkan M-RAG \parencite{wang2024mrag}, dapat meningkatkan fokus pada memori penting dan mengurangi \textit{noise} dalam proses \textit{retrieval}. Fenomena ini menjadi sangat kritis dalam skenario \textit{chatbot helpdesk} yang menuntut respons cepat dan kemampuan untuk melayani banyak pengguna secara simultan. Oleh karena itu, penelitian untuk membandingkan pengaruh berbagai arsitektur \textit{vector database} terhadap performa sistem RAG menjadi sangat relevan dan diperlukan.
 
+Walaupun penelitian mengenai RAG dan \textit{vector database} terus berkembang, kajian komparatif yang menguji beberapa arsitektur database pada satu pipeline RAG yang sama masih diperlukan. Banyak pembahasan berfokus pada peningkatan kualitas retrieval atau kemampuan LLM, sedangkan pengaruh pilihan infrastruktur database terhadap latensi retrieval, variasi Top-K, dan perubahan ukuran corpus belum selalu dijelaskan secara empiris dalam konteks helpdesk. Penelitian ini mengisi celah tersebut dengan membandingkan Pinecone, ChromaDB, dan PostgreSQL+pgvector pada konfigurasi dokumen, model, kueri, dan perangkat keras yang dikendalikan.
+
 \section{Permasalahan}
 \label{sec:permasalahan}
 
@@ -21,7 +23,7 @@ Pada arsitektur RAG, pemilihan \textit{vector database} menjadi salah satu fonda
 \begin{enumerate}[nolistsep]
   \item Bagaimana pengaruh perbedaan arsitektur \textit{vector database} (Pinecone, ChromaDB, dan PostgreSQL+pgvector) terhadap kecepatan respons (\textit{query latency}) pada sistem \textit{chatbot helpdesk} berbasis RAG?
 
-  \item Bagaimana perbandingan skalabilitas dari masing-masing arsitektur \textit{vector database} ketika dihadapkan pada peningkatan volume \textit{query} yang diproses?
+  \item Bagaimana indikasi skalabilitas dari masing-masing arsitektur \textit{vector database} ketika dihadapkan pada variasi nilai Top-K dan ukuran corpus yang diproses?
 
   \item Apa saja \textit{trade-off} (pertukaran) antara performa, kompleksitas implementasi, dan karakteristik dari setiap jenis arsitektur \textit{vector database} dalam konteks aplikasi \textit{helpdesk}?
 \end{enumerate}
@@ -29,12 +31,25 @@ Pada arsitektur RAG, pemilihan \textit{vector database} menjadi salah satu fonda
 \section{Tujuan}
 \label{sec:Tujuan}
 
-Penelitian ini bertujuan untuk melakukan komparasi dan analisis kuantitatif terhadap tiga arsitektur \textit{vector database} (Pinecone, ChromaDB, dan PostgreSQL+pgvector) guna mengevaluasi pengaruhnya terhadap performa sistem RAG dalam skenario \textit{helpdesk}. Penelitian akan menganalisis dan mengukur kecepatan respons sistem, mengevaluasi skalabilitas setiap arsitektur, serta merumuskan rekomendasi berbasis data untuk menentukan arsitektur \textit{vector database} yang paling optimal.
+Penelitian ini bertujuan untuk melakukan komparasi dan analisis kuantitatif terhadap tiga arsitektur \textit{vector database} (Pinecone, ChromaDB, dan PostgreSQL+pgvector) guna mengevaluasi pengaruhnya terhadap performa sistem RAG dalam skenario \textit{helpdesk}. Penelitian akan menganalisis dan mengukur kecepatan respons sistem, mengevaluasi indikasi skalabilitas berdasarkan variasi Top-K dan ukuran corpus, serta merumuskan rekomendasi berbasis data untuk menentukan arsitektur \textit{vector database} yang paling sesuai dengan kebutuhan implementasi.
 
 \section{Batasan Masalah}
 \label{sec:batasanmasalah}
 
-Penelitian ini dibatasi pada perbandingan tiga arsitektur \textit{vector database}: Pinecone (\textit{managed cloud}), ChromaDB (\textit{self-hosted}), dan PostgreSQL+pgvector (\textit{self-hosted} dengan Docker). Sumber data menggunakan dokumen \textit{guidebook} ITS sebagai \textit{knowledge base}. Evaluasi difokuskan pada metrik \textit{retrieval time}, \textit{LLM generation time}, dan \textit{total response time}. Penelitian menggunakan model \textit{pre-trained} tanpa \textit{fine-tuning}, dengan teknik \textit{chunking} yang diseragamkan untuk semua pengujian.
+Penelitian ini dibatasi pada perbandingan tiga arsitektur \textit{vector database}: Pinecone (\textit{managed cloud}), ChromaDB (\textit{self-hosted}), dan PostgreSQL+pgvector (\textit{self-hosted} dengan Docker). Sumber data menggunakan 20 dokumen panduan dan dokumen operasional sebagai \textit{knowledge base}. Evaluasi menggunakan 60 kueri unik dan 40 kueri repetisi, sehingga terdapat 100 eksekusi kueri pada daftar benchmark. Metrik evaluasi difokuskan pada \textit{retrieval time}, \textit{LLM generation time}, \textit{total response time}, precision, Hit@K, dan F1. Penelitian menggunakan model \textit{pre-trained} tanpa \textit{fine-tuning}, dengan teknik \textit{chunking} yang diseragamkan untuk semua pengujian. Pengujian skalabilitas pada penelitian ini dibatasi pada variasi Top-K dan ukuran corpus, sehingga belum mencakup pengujian pengguna paralel atau beban produksi besar.
+
+\section{Kontribusi Penelitian}
+\label{sec:kontribusipenelitian}
+
+Kontribusi utama penelitian ini adalah sebagai berikut:
+
+\begin{enumerate}[nolistsep]
+  \item Menyajikan benchmark empiris terhadap Pinecone, ChromaDB, dan PostgreSQL+pgvector pada pipeline RAG yang sama.
+
+  \item Membandingkan pengaruh database dan model embedding terhadap latensi retrieval, total respons, dan kualitas retrieval.
+
+  \item Memberikan interpretasi trade-off antara kecepatan, kualitas retrieval, fleksibilitas data, dan kemudahan operasional untuk skenario chatbot helpdesk.
+\end{enumerate}
 
 \section{Manfaat}
 \label{sec:manfaat}
@@ -55,7 +70,7 @@ Laporan penelitian tugas akhir ini terbagi menjadi lima bab yaitu:
 \begin{enumerate}[nolistsep]
   \item \textbf{BAB I Pendahuluan}
 
-        Bab ini berisi latar belakang, permasalahan, tujuan, batasan masalah, manfaat, dan sistematika penulisan.
+        Bab ini berisi latar belakang, permasalahan, tujuan, batasan masalah, kontribusi penelitian, manfaat, dan sistematika penulisan.
 
         \vspace{2ex}
 

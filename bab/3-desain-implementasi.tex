@@ -93,7 +93,7 @@ Bagian ini menjelaskan perangkat keras, lingkungan eksekusi, model, framework, d
 
 Spesifikasi perangkat keras yang digunakan dalam penelitian dipilih untuk mendukung inferensi model bahasa besar secara lokal dengan performa yang memadai. Tabel \ref{tb:bab3hardwarespecs} menunjukkan spesifikasi perangkat keras pengujian.
 
-\begin{table}[H]
+\begin{table}[!htbp]
   \centering
   \caption{Spesifikasi perangkat keras pengujian}
   \label{tb:bab3hardwarespecs}
@@ -212,7 +212,7 @@ Sistem yang dibangun terdiri dari beberapa komponen utama, yaitu modul input dok
 
 Secara konseptual, alur sistem dimulai dari dokumen sumber yang diekstraksi menjadi teks. Teks kemudian dibagi menjadi beberapa chunk agar dapat diproses oleh model embedding. Setiap chunk dikonversi menjadi vektor dan disimpan ke dalam database. Ketika pengguna mengirim pertanyaan, sistem mengubah pertanyaan tersebut menjadi vektor, mencari chunk yang paling relevan, menyusun konteks, lalu mengirim prompt ke LLM untuk menghasilkan jawaban.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \fbox{%
     \begin{minipage}{0.88\textwidth}
@@ -380,11 +380,11 @@ Metadata dilampirkan pada setiap vektor untuk menjaga keterlacakan hasil retriev
 \subsection{Fase 5: Benchmark}
 \label{subsec:fase5benchmark}
 
-Fase benchmark berfungsi mengukur performa sistem secara kuantitatif. Sistem benchmark dikembangkan menggunakan Streamlit dengan antarmuka interaktif yang memungkinkan konfigurasi parameter pengujian secara langsung. Pengujian difokuskan pada kecepatan retrieval, total waktu respons, kualitas retrieval, stabilitas antar repetisi, sensitivitas Top-K, dan skalabilitas corpus.
+Fase benchmark berfungsi mengukur performa sistem secara kuantitatif. Sistem benchmark dikembangkan menggunakan Streamlit dengan antarmuka interaktif yang memungkinkan konfigurasi parameter pengujian secara langsung. Pengujian difokuskan pada kecepatan retrieval, total waktu respons, kualitas retrieval, stabilitas antar repetisi, sensitivitas Top-K, dan indikasi skalabilitas terhadap perubahan ukuran corpus.
 
-Metrik \textit{scalability} diukur dengan menganalisis bagaimana waktu retrieval berubah ketika jumlah dokumen atau parameter pencarian berubah. Pengujian dilakukan pada variasi jumlah dokumen 5, 10, 15, dan 20, serta variasi Top-K 1, 2, 3, 5, 8, 10, 15, dan 20. Sistem yang lebih stabil akan menunjukkan perubahan waktu yang relatif kecil ketika parameter tersebut dinaikkan.
+Metrik \textit{scalability} pada penelitian ini dibaca sebagai indikasi skalabilitas terbatas, yaitu bagaimana waktu retrieval berubah ketika ukuran corpus atau parameter pencarian berubah. Pengujian dilakukan pada variasi jumlah dokumen 5, 10, 15, dan 20, serta variasi Top-K 1, 2, 3, 5, 8, 10, 15, dan 20. Sistem yang lebih stabil akan menunjukkan perubahan waktu yang relatif kecil ketika parameter tersebut dinaikkan. Pengujian ini belum mencakup \textit{load testing} dengan pengguna paralel, sehingga hasilnya tidak dimaksudkan sebagai klaim skalabilitas produksi penuh.
 
-Metrik \textit{response speed} diukur dengan mencatat waktu yang diperlukan untuk setiap komponen proses RAG. Waktu retrieval mencakup durasi dari inisiasi kueri sampai dokumen relevan berhasil diambil dari database. Waktu LLM generation mencatat durasi dari penerimaan konteks sampai generasi respons selesai. Total waktu respons merupakan gabungan dari proses retrieval, penyusunan konteks, dan generasi jawaban.
+Metrik \textit{response speed} diukur dengan mencatat waktu yang diperlukan untuk setiap komponen proses RAG. Waktu retrieval pada pengujian ini mencakup proses pembuatan query embedding, komunikasi dengan database, similarity search, dan pengembalian dokumen relevan. Pada Pinecone, waktu tersebut juga mencakup latensi jaringan karena database diakses melalui layanan cloud. Waktu LLM generation mencatat durasi dari penerimaan konteks sampai generasi respons selesai. Total waktu respons merupakan gabungan dari proses retrieval, penyusunan konteks, dan generasi jawaban.
 
 \begin{longtable}{|p{0.26\textwidth}|p{0.22\textwidth}|p{0.42\textwidth}|}
   \caption{Parameter konfigurasi benchmark}
@@ -393,7 +393,7 @@ Metrik \textit{response speed} diukur dengan mencatat waktu yang diperlukan untu
   \rowcolor[HTML]{C0C0C0}
   \textbf{Parameter} & \textbf{Nilai} & \textbf{Deskripsi} \\
   \hline
-  Jumlah kueri utama & 100 & Jumlah pertanyaan pengujian pada setiap dataset utama. \\
+  Jumlah eksekusi kueri & 100 & Terdiri dari 60 kueri unik dan 40 kueri repetisi pada setiap dataset utama. \\
   \hline
   Repetisi & 5 & Setiap kueri dijalankan lima kali untuk mengukur stabilitas. \\
   \hline
@@ -401,7 +401,7 @@ Metrik \textit{response speed} diukur dengan mencatat waktu yang diperlukan untu
   \hline
   Variasi Top-K & 1, 2, 3, 5, 8, 10, 15, 20 & Digunakan untuk melihat sensitivitas retrieval terhadap jumlah dokumen hasil pencarian. \\
   \hline
-  Variasi corpus & 5, 10, 15, 20 dokumen & Digunakan untuk melihat perubahan waktu retrieval ketika jumlah dokumen berubah. \\
+  Variasi corpus & 5, 10, 15, 20 dokumen & Digunakan untuk melihat perubahan waktu retrieval ketika jumlah dokumen berubah pada skala pengujian terbatas. \\
   \hline
   Database & Pinecone, \PgVec{}, ChromaDB & Tiga backend yang dibandingkan. \\
   \hline
@@ -409,7 +409,7 @@ Metrik \textit{response speed} diukur dengan mencatat waktu yang diperlukan untu
   \hline
 \end{longtable}
 
-Mekanisme pengukuran performa dimulai dengan menginisialisasi koneksi ke masing-masing database. Setelah koneksi berhasil, daftar kueri pengujian diacak menggunakan seed tetap. Untuk setiap kombinasi database dan kueri, sistem mengonfigurasi retriever, menjalankan pencarian, mencatat waktu eksekusi, menyusun konteks, memanggil LLM, dan menyimpan hasil akhir.
+Mekanisme pengukuran performa dimulai dengan menginisialisasi koneksi ke masing-masing database. Setelah koneksi berhasil, daftar kueri pengujian diacak menggunakan seed tetap. Untuk setiap kombinasi database dan kueri, sistem mengonfigurasi retriever, menjalankan pencarian, mencatat waktu eksekusi, menyusun konteks, memanggil LLM, dan menyimpan hasil akhir. Seluruh database diuji dengan dokumen, nilai Top-K utama, model LLM, model embedding, dan perangkat keras yang sama agar perbandingan lebih adil.
 
 Hasil benchmark divisualisasikan dalam beberapa format. \textit{Performance summary cards} menampilkan rata-rata waktu respons, waktu retrieval, dan waktu LLM untuk setiap database. \textit{Scalability analysis chart} menampilkan grafik perubahan waktu respons terhadap parameter pengujian. \textit{Speed breakdown chart} memisahkan komponen waktu retrieval dan waktu LLM. \textit{Statistical summary} menampilkan mean, median, standar deviasi, nilai minimum, dan nilai maksimum. Seluruh hasil diekspor dalam format data terstruktur untuk analisis pada Bab IV.
 
@@ -454,7 +454,7 @@ Output dari fase analisis adalah kesimpulan mengenai database yang memberikan pe
 \section{Strategi Validasi dan Reprodusibilitas}
 \label{sec:strategivalidasi}
 
-Validasi dalam penelitian ini dilakukan dengan menjaga konsistensi proses dan mencatat hasil benchmark secara terstruktur. Setiap dataset memiliki metadata yang memuat tanggal benchmark, model LLM, model embedding, jumlah kueri, jumlah repetisi, Top-K, dan database yang diuji. Metadata tersebut digunakan untuk memastikan bahwa hasil pada Bab IV dapat ditelusuri kembali ke konfigurasi eksperimen yang digunakan.
+Validasi dalam penelitian ini dilakukan dengan menjaga konsistensi proses dan mencatat hasil benchmark secara terstruktur. Setiap dataset memiliki metadata yang memuat tanggal benchmark, model LLM, model embedding, jumlah kueri unik, jumlah kueri repetisi, jumlah eksekusi kueri, jumlah repetisi benchmark, Top-K, dan database yang diuji. Metadata tersebut digunakan untuk memastikan bahwa hasil pada Bab IV dapat ditelusuri kembali ke konfigurasi eksperimen yang digunakan.
 
 Reprodusibilitas dijaga melalui tiga mekanisme. Pertama, daftar kueri diacak menggunakan seed tetap sehingga urutan kueri tidak berubah secara acak pada setiap eksekusi. Kedua, hasil benchmark disimpan dalam file terstruktur yang memuat data ringkasan dan data detail. Ketiga, parameter utama seperti Top-K, jumlah kueri, dan jumlah repetisi dicatat secara eksplisit.
 
