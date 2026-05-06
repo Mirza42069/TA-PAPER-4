@@ -21,8 +21,8 @@
 \end{tabularx}
 \endgroup
 
-% Ubah paragraf berikut dengan abstrak dari tugas akhir
-Pada penelitian ini kami mengajukan \lipsum[1]
+Sistem \emph{chatbot helpdesk} berbasis \emph{Retrieval-Augmented Generation} (RAG) membutuhkan proses temu kembali dokumen yang cepat dan relevan agar mampu menghasilkan jawaban yang responsif serta dapat ditelusuri sumbernya. Salah satu komponen penting dalam proses tersebut adalah \emph{vector database}, karena komponen ini menyimpan representasi vektor dokumen dan menjalankan pencarian semantik terhadap pertanyaan pengguna. Penelitian ini bertujuan menganalisis pengaruh pemilihan \emph{vector database} terhadap kecepatan respons, kualitas temu kembali, dan indikasi skalabilitas pada sistem RAG untuk domain \emph{helpdesk}.
 
-% Ubah kata-kata berikut dengan kata kunci dari tugas akhir
-Kata Kunci: Roket, \emph{Anti-gravitasi}, Energi, Angkasa.
+Penelitian dilakukan dengan membandingkan ChromaDB, PostgreSQL dengan pgvector, dan Pinecone pada rancangan sistem RAG yang sama. Pengujian menggunakan dua model embedding, yaitu mxbai-embed-large dan qwen3-embedding:8b, serta model bahasa Gemma untuk pembangkitan jawaban. Evaluasi dilakukan menggunakan kumpulan kueri pengujian yang dijalankan secara berulang, disertai variasi nilai Top-K dan ukuran korpus untuk mengamati perubahan performa sistem. Hasil pengujian menunjukkan bahwa ChromaDB secara konsisten memberikan proses temu kembali yang paling cepat pada kedua model embedding. Dari sisi kualitas temu kembali, qwen3-embedding:8b menghasilkan dokumen rujukan yang lebih relevan dibandingkan mxbai-embed-large. Temuan ini menunjukkan bahwa pemilihan \emph{vector database} terutama memengaruhi efisiensi waktu temu kembali, sedangkan kualitas dokumen yang ditemukan lebih banyak dipengaruhi oleh model embedding. Pengujian variasi Top-K dan ukuran korpus memberikan indikasi awal mengenai skalabilitas, tetapi belum merepresentasikan kondisi produksi dengan beban pengguna yang tinggi.
+
+Kata Kunci: \emph{Vector Database}, \emph{Retrieval-Augmented Generation}, \emph{Chatbot Helpdesk}, ChromaDB, PostgreSQL, Pinecone, Embedding.

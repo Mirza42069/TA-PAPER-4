@@ -26,7 +26,7 @@ Pemilihan \textit{vector database} yang tepat menjadi krusial karena berpengaruh
 
 Penelitian ini mengadopsi desain eksperimental dengan pendekatan sistematis untuk menjaga validitas dan reliabilitas hasil pengukuran. Desain penelitian disusun agar setiap database diuji pada kondisi yang sama, sehingga hasil akhirnya dapat dibandingkan secara langsung.
 
-Pertama, dilakukan perancangan arsitektur sistem dengan membangun tiga \textit{instance} sistem chatbot RAG yang identik, dengan perbedaan hanya pada jenis \textit{vector database} yang digunakan. Hal ini bertujuan memastikan bahwa perbedaan performa yang teramati benar-benar disebabkan oleh karakteristik database yang diuji, bukan oleh faktor eksternal lain. Ketiga sistem menggunakan model LLM yang sama, yaitu qwen3:8b, kemudian dievaluasi pada dua skenario model \textit{embedding}, yaitu \QwenEmb{} dan \MxbaiEmb{}, dengan konfigurasi parameter pengujian yang sama.
+Pertama, dilakukan perancangan arsitektur sistem dengan membangun tiga \textit{instance} sistem chatbot RAG yang identik, dengan perbedaan hanya pada jenis \textit{vector database} yang digunakan. Hal ini bertujuan memastikan bahwa perbedaan performa yang teramati benar-benar disebabkan oleh karakteristik database yang diuji, bukan oleh faktor eksternal lain. Ketiga sistem menggunakan model LLM yang sama, yaitu gemma4:e4b, kemudian dievaluasi pada dua skenario model \textit{embedding}, yaitu \QwenEmb{} dan \MxbaiEmb{}, dengan konfigurasi parameter pengujian yang sama.
 
 Kedua, dilakukan standardisasi dataset dengan menggunakan dokumen \textit{guidebook} ITS yang sama untuk diingest ke dalam ketiga \textit{vector database}. Proses \textit{chunking} dan \textit{embedding} dilakukan dengan parameter yang konsisten untuk memastikan representasi vektor yang dihasilkan sebanding antar database.
 
@@ -148,7 +148,7 @@ Berdasarkan eksekusi akhir, total durasi pengujian untuk seluruh kombinasi tiga 
 \subsection{Model dan Framework}
 \label{subsec:modeldanframework}
 
-Sistem RAG menggunakan dua komponen model utama. Komponen pertama adalah LLM qwen3:8b yang bertugas menghasilkan jawaban akhir. Komponen kedua adalah model \textit{embedding} yang bertugas mengubah teks menjadi vektor. Penelitian ini menggunakan dua model embedding, yaitu \QwenEmb{} dan \MxbaiEmb{}, agar pengaruh model embedding terhadap performa dapat dibandingkan.
+Sistem RAG menggunakan dua komponen model utama. Komponen pertama adalah LLM gemma4:e4b yang bertugas menghasilkan jawaban akhir. Komponen kedua adalah model \textit{embedding} yang bertugas mengubah teks menjadi vektor. Penelitian ini menggunakan dua model embedding, yaitu \QwenEmb{} dan \MxbaiEmb{}, agar pengaruh model embedding terhadap performa dapat dibandingkan.
 
 \begin{longtable}{|p{0.20\textwidth}|p{0.28\textwidth}|p{0.42\textwidth}|}
   \caption{Spesifikasi model dan framework}
@@ -157,7 +157,7 @@ Sistem RAG menggunakan dua komponen model utama. Komponen pertama adalah LLM qwe
   \rowcolor[HTML]{C0C0C0}
   \textbf{Komponen} & \textbf{Nama/Versi} & \textbf{Deskripsi} \\
   \hline
-  LLM & qwen3:8b & Model generatif 8 miliar parameter untuk menghasilkan respons akhir. \\
+  LLM & gemma4:e4b & Model generatif untuk menghasilkan respons akhir. \\
   \hline
   Embedding Model & \QwenEmb{} & Model embedding yang diuji untuk kualitas retrieval lebih tinggi. \\
   \hline
@@ -173,7 +173,7 @@ Sistem RAG menggunakan dua komponen model utama. Komponen pertama adalah LLM qwe
   \hline
 \end{longtable}
 
-LLM qwen3:8b dipilih karena memberikan keseimbangan antara kemampuan generasi bahasa dan kebutuhan komputasi yang masih dapat ditangani oleh GPU \textit{consumer-grade}. Model ini dikonfigurasi dengan temperatur rendah untuk menjaga konsistensi keluaran selama benchmark. Konsistensi ini penting karena variasi respons LLM dapat mempengaruhi waktu generasi dan total respons.
+LLM gemma4:e4b dipilih karena memberikan keseimbangan antara kemampuan generasi bahasa dan kebutuhan komputasi yang masih dapat ditangani oleh GPU \textit{consumer-grade}. Model ini dikonfigurasi dengan temperatur rendah untuk menjaga konsistensi keluaran selama benchmark. Konsistensi ini penting karena variasi respons LLM dapat mempengaruhi waktu generasi dan total respons.
 
 Model \QwenEmb{} dan \MxbaiEmb{} digunakan pada dua dataset benchmark terpisah. Keduanya dipakai pada tahap ingesti data untuk menghasilkan embedding dokumen dan pada tahap kueri untuk menghasilkan embedding pertanyaan pengguna. Dengan demikian, setiap dataset benchmark merepresentasikan satu konfigurasi embedding yang konsisten dari awal sampai akhir.
 
@@ -290,9 +290,9 @@ Tahap kelima adalah penyimpanan ke database. Setiap vektor disimpan bersama teks
 
 Pipeline kueri berjalan ketika sistem menerima pertanyaan pengguna. Pipeline ini menjadi bagian utama yang diukur dalam benchmark karena menentukan waktu respons sistem. Proses dimulai dengan pembuatan embedding kueri, kemudian dilanjutkan dengan pencarian dokumen relevan pada database.
 
-Retriever dikonfigurasi menggunakan tipe pencarian \texttt{similarity\_score\_threshold} dengan parameter Top-K dan \textit{score threshold} yang ditentukan. Pada pengujian utama, Top-K bernilai 5. Artinya, sistem mengambil maksimal lima chunk teratas yang paling mirip secara semantik dengan kueri pengguna.
+Retriever dikonfigurasi menggunakan pencarian kemiripan semantik dengan parameter Top-K. Pada pengujian utama, Top-K bernilai 5. Artinya, sistem mengambil maksimal lima chunk teratas yang paling mirip secara semantik dengan kueri pengguna. Pada benchmark utama tidak digunakan \textit{score threshold} eksplisit, sehingga evaluasi difokuskan pada lima hasil teratas yang dikembalikan oleh setiap database.
 
-Dokumen yang berhasil diambil kemudian digabungkan menjadi konteks. Konteks ini dimasukkan ke dalam prompt bersama pertanyaan pengguna. LLM qwen3:8b kemudian menghasilkan jawaban akhir berdasarkan konteks tersebut. Sistem mencatat tiga jenis waktu, yaitu waktu retrieval, waktu generasi LLM, dan total waktu respons.
+Dokumen yang berhasil diambil kemudian digabungkan menjadi konteks. Konteks ini dimasukkan ke dalam prompt bersama pertanyaan pengguna. LLM gemma4:e4b kemudian menghasilkan jawaban akhir berdasarkan konteks tersebut. Sistem mencatat tiga jenis waktu, yaitu waktu retrieval, waktu generasi LLM, dan total waktu respons.
 
 \begin{longtable}{|p{0.12\textwidth}|p{0.24\textwidth}|p{0.42\textwidth}|p{0.12\textwidth}|}
   \caption{Tahapan pipeline kueri RAG}
@@ -309,7 +309,7 @@ Dokumen yang berhasil diambil kemudian digabungkan menjadi konteks. Konteks ini 
   \hline
   4 & Context assembly & Chunk hasil retrieval digabungkan menjadi konteks untuk LLM. & Ya \\
   \hline
-  5 & Prompting LLM & Pertanyaan dan konteks dikirim ke qwen3:8b. & Ya \\
+  5 & Prompting LLM & Pertanyaan dan konteks dikirim ke gemma4:e4b. & Ya \\
   \hline
   6 & Response generation & LLM menghasilkan jawaban akhir. & Ya \\
   \hline
@@ -393,7 +393,7 @@ Metrik \textit{response speed} diukur dengan mencatat waktu yang diperlukan untu
   \rowcolor[HTML]{C0C0C0}
   \textbf{Parameter} & \textbf{Nilai} & \textbf{Deskripsi} \\
   \hline
-  Jumlah eksekusi kueri & 100 & Terdiri dari 60 kueri unik dan 40 kueri repetisi pada setiap dataset utama. \\
+  Jumlah kueri benchmark & 100 & Kueri unik pada setiap dataset utama. \\
   \hline
   Repetisi & 5 & Setiap kueri dijalankan lima kali untuk mengukur stabilitas. \\
   \hline
@@ -454,7 +454,7 @@ Output dari fase analisis adalah kesimpulan mengenai database yang memberikan pe
 \section{Strategi Validasi dan Reprodusibilitas}
 \label{sec:strategivalidasi}
 
-Validasi dalam penelitian ini dilakukan dengan menjaga konsistensi proses dan mencatat hasil benchmark secara terstruktur. Setiap dataset memiliki metadata yang memuat tanggal benchmark, model LLM, model embedding, jumlah kueri unik, jumlah kueri repetisi, jumlah eksekusi kueri, jumlah repetisi benchmark, Top-K, dan database yang diuji. Metadata tersebut digunakan untuk memastikan bahwa hasil pada Bab IV dapat ditelusuri kembali ke konfigurasi eksperimen yang digunakan.
+Validasi dalam penelitian ini dilakukan dengan menjaga konsistensi proses dan mencatat hasil benchmark secara terstruktur. Setiap dataset memiliki metadata yang memuat tanggal benchmark, model LLM, model embedding, jumlah kueri unik, jumlah repetisi benchmark, Top-K, dan database yang diuji. Metadata tersebut digunakan untuk memastikan bahwa hasil pada Bab IV dapat ditelusuri kembali ke konfigurasi eksperimen yang digunakan.
 
 Reprodusibilitas dijaga melalui tiga mekanisme. Pertama, daftar kueri diacak menggunakan seed tetap sehingga urutan kueri tidak berubah secara acak pada setiap eksekusi. Kedua, hasil benchmark disimpan dalam file terstruktur yang memuat data ringkasan dan data detail. Ketiga, parameter utama seperti Top-K, jumlah kueri, dan jumlah repetisi dicatat secara eksplisit.
 

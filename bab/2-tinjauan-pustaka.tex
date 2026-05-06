@@ -96,10 +96,15 @@ Dalam penelitian ini, tiga jenis arsitektur \textit{vector database} yang akan d
 
 Untuk mengatasi keterbatasan ini, RAG mengintegrasikan mekanisme \textit{retrieval} yang memungkinkan LLM mengakses informasi terkini dari sumber eksternal \parencite{lewis2020rag}. Dengan pendekatan ini, LLM tidak hanya mengandalkan pengetahuan yang ter-\textit{encode} dalam parameternya, tetapi juga dapat menyertakan konteks relevan yang diambil secara dinamis dari \textit{knowledge base}. Hal ini meningkatkan akurasi faktual, kesegaran informasi, dan transparansi jawaban yang dihasilkan, menjadikan RAG sangat sesuai untuk aplikasi yang memerlukan informasi yang tepat dan dapat diverifikasi, seperti sistem \textit{helpdesk} \parencite{li2025ragedu}.
 
-\subsection{Model Qwen3:8B}
-\label{subsec:qwen}
+\subsection{Model Gemma}
+\label{subsec:gemma}
 
-Qwen3:8B adalah iterasi terbaru dari seri model bahasa Qwen yang dikembangkan oleh Alibaba Cloud. Dengan ukuran 8 miliar parameter, model ini dikategorikan sebagai \textit{medium-sized language model} yang dirancang untuk menyeimbangkan kinerja komputasi dan kapabilitas penalaran \parencite{qwen2024}. Dalam survei komprehensif mengenai LLM, model dengan skala parameter ini sering menjadi pilihan optimal untuk \textit{deployment} lokal karena kebutuhan sumber daya perangkat kerasnya yang masih terjangkau oleh GPU kelas konsumen, namun tetap mampu menangani tugas-tugas pemahaman bahasa yang kompleks \parencite{minaee2024llmsurvey}. Arsitektur Qwen didukung oleh data pelatihan multibahasa yang luas, membuatnya efektif dalam berbagai skenario aplikasi lintas bahasa.
+Gemma adalah keluarga model bahasa terbuka yang dirancang untuk menjalankan tugas pemahaman dan generasi bahasa dengan kebutuhan komputasi yang relatif lebih ringan dibandingkan model berukuran sangat besar. Dalam penelitian ini, model gemma4:e4b digunakan sebagai LLM yang menghasilkan jawaban akhir pada pipeline RAG. Pemilihan satu model LLM yang sama pada seluruh skenario penting agar perbedaan performa yang diamati lebih dapat dikaitkan dengan database dan model embedding, bukan perubahan kemampuan generasi model bahasa.
+
+\subsection{Model Embedding yang Diuji}
+\label{subsec:modelembeddingdiuji}
+
+Penelitian ini membandingkan dua model embedding, yaitu \textit{qwen3-embedding:8b} dan \textit{mxbai-embed-large}. Model embedding berfungsi mengubah dokumen dan kueri menjadi representasi vektor dalam ruang semantik yang sama. Perbedaan karakteristik model embedding dapat mempengaruhi dua aspek utama sistem RAG, yaitu waktu pembuatan dan pencarian embedding serta kualitas dokumen yang ditemukan. Oleh karena itu, kedua model diuji pada database yang sama agar pengaruh pemilihan embedding dapat dipisahkan dari pengaruh pemilihan database.
 
 \subsection{Framework LangChain}
 \label{subsec:langchain}
@@ -137,7 +142,7 @@ Untuk membandingkan performa ketiga arsitektur \textit{vector database}, penelit
 
   \item \textbf{F1 Score}: Rata-rata harmonis antara precision dan recall. F1 digunakan ketika evaluasi perlu menyeimbangkan ketepatan dokumen yang diambil dan kelengkapan dokumen relevan yang berhasil ditemukan.
 
-  \item \textbf{Skalabilitas}: Kemampuan sistem untuk mempertahankan performa yang konsisten ketika jumlah \textit{query} meningkat.
+  \item \textbf{Skalabilitas}: Kemampuan sistem untuk mempertahankan performa yang konsisten ketika parameter pencarian atau ukuran corpus berubah. Dalam penelitian ini, skalabilitas dibaca sebagai indikasi berdasarkan variasi Top-K dan jumlah dokumen, bukan sebagai pengujian beban pengguna paralel.
 \end{enumerate}
 
 \fussy
