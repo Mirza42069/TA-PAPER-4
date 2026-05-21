@@ -214,12 +214,43 @@ Secara konseptual, alur sistem dimulai dari dokumen sumber yang diekstraksi menj
 
 \begin{figure}[!htbp]
   \centering
-  \fbox{%
-    \begin{minipage}{0.88\textwidth}
-      \centering
-      Dokumen PDF $\rightarrow$ Ekstraksi Teks $\rightarrow$ Chunking $\rightarrow$ Embedding Dokumen $\rightarrow$ Vector Database\\[1ex]
-      Pertanyaan Pengguna $\rightarrow$ Embedding Kueri $\rightarrow$ Similarity Search $\rightarrow$ Konteks $\rightarrow$ LLM $\rightarrow$ Jawaban
-    \end{minipage}}
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+    font=\small,
+    every node/.style={align=center},
+    stage/.style={rectangle, rounded corners, draw, thick, minimum width=2.2cm, minimum height=9mm, inner sep=4pt, fill=white},
+    inner/.style={rectangle, rounded corners, draw, thick, minimum width=2.8cm, minimum height=8mm, inner sep=4pt, fill=white},
+    grouplabel/.style={font=\small\bfseries, inner sep=2pt},
+    arrow/.style={-{Latex[length=2.4mm]}, thick}
+  ]
+    \node[stage] (dok) {Dokumen};
+
+    \node[inner, right=14mm of dok, yshift=5mm] (chunk) {Rekursif Chunk};
+    \node[inner, below=4mm of chunk] (vec) {Vector};
+    \node[draw, thick, rounded corners, fit=(chunk)(vec), inner sep=6mm, label={[grouplabel]above:Diolah}] (diolah) {};
+
+    \node[inner, right=14mm of diolah, yshift=10mm] (pine) {Pinecone};
+    \node[inner, below=4mm of pine] (chr) {ChromaDB};
+    \node[inner, below=4mm of chr] (pg) {PostgreSQL+pgvector};
+    \node[draw, thick, rounded corners, fit=(pine)(chr)(pg), inner sep=6mm, label={[grouplabel]above:Disimpan}] (disimpan) {};
+
+    \node[stage, right=12mm of disimpan] (llm) {LLM};
+
+    \node[inner, right=12mm of llm, yshift=10mm] (speed) {Speed};
+    \node[inner, below=4mm of speed] (scal) {Scalability};
+    \node[inner, below=4mm of scal] (kual) {Kualitas};
+    \node[draw, thick, rounded corners, fit=(speed)(scal)(kual), inner sep=6mm, label={[grouplabel]above:Pengujian}] (uji) {};
+
+    \node[stage, right=12mm of uji] (anal) {Analisis};
+    \node[stage, right=8mm of anal] (rek) {Rekomendasi};
+
+    \draw[arrow] (dok) -- (diolah);
+    \draw[arrow] (diolah) -- (disimpan);
+    \draw[arrow] (disimpan) -- (llm);
+    \draw[arrow] (llm) -- (uji);
+    \draw[arrow] (uji) -- (anal);
+    \draw[arrow] (anal) -- (rek);
+  \end{tikzpicture}}
   \caption{Alur konseptual sistem RAG yang diuji}
   \label{fig:bab3alurrag}
 \end{figure}
@@ -385,6 +416,58 @@ Fase benchmark berfungsi mengukur performa sistem secara kuantitatif. Sistem ben
 Metrik \textit{scalability} pada penelitian ini dibaca sebagai indikasi skalabilitas terbatas, yaitu bagaimana waktu retrieval berubah ketika ukuran corpus atau parameter pencarian berubah. Pengujian dilakukan pada variasi jumlah dokumen 5, 10, 15, dan 20, serta variasi Top-K 1, 2, 3, 5, 8, 10, 15, dan 20. Sistem yang lebih stabil akan menunjukkan perubahan waktu yang relatif kecil ketika parameter tersebut dinaikkan. Pengujian ini belum mencakup \textit{load testing} dengan pengguna paralel, sehingga hasilnya tidak dimaksudkan sebagai klaim skalabilitas produksi penuh.
 
 Metrik \textit{response speed} diukur dengan mencatat waktu yang diperlukan untuk setiap komponen proses RAG. Waktu retrieval pada pengujian ini mencakup proses pembuatan query embedding, komunikasi dengan database, similarity search, dan pengembalian dokumen relevan. Pada Pinecone, waktu tersebut juga mencakup latensi jaringan karena database diakses melalui layanan cloud. Waktu LLM generation mencatat durasi dari penerimaan konteks sampai generasi respons selesai. Total waktu respons merupakan gabungan dari proses retrieval, penyusunan konteks, dan generasi jawaban.
+
+Untuk memperjelas urutan eksekusi benchmark, alur lengkap proses pengukuran ditampilkan pada Gambar \ref{fig:bab3alureksekusibenchmark}. Diagram tersebut dibaca dari kiri ke kanan, dimulai dari masukan dokumen sumber hingga keluaran rekomendasi pemilihan konfigurasi.
+
+\begin{figure}[!htbp]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+    font=\small,
+    every node/.style={align=center},
+    stage/.style={rectangle, rounded corners, draw, thick, minimum width=2.4cm, minimum height=9mm, inner sep=4pt, fill=white},
+    inner/.style={rectangle, rounded corners, draw, thick, minimum width=3.2cm, minimum height=8mm, inner sep=4pt, fill=white},
+    grouplabel/.style={font=\small\bfseries, inner sep=2pt},
+    arrow/.style={-{Latex[length=2.4mm]}, thick}
+  ]
+    \node[stage] (dok) {20 Dokumen};
+    \node[stage, right=8mm of dok] (tanya) {5 Pertanyaan\\tiap dokumen};
+
+    \node[inner, right=18mm of tanya, yshift=6mm] (chunk) {Rekursif Chunk};
+    \node[inner, below=4mm of chunk] (vec) {Vector dengan\\2 embed model};
+    \node[draw, thick, rounded corners, fit=(chunk)(vec), inner sep=6mm, label={[grouplabel]above:Diolah}] (diolah) {};
+
+    \node[inner, right=18mm of diolah, yshift=8mm] (pine) {Pinecone API};
+    \node[inner, below=4mm of pine] (chr) {ChromaDB Local};
+    \node[inner, below=4mm of chr] (pg) {PostgreSQL+pgvector};
+    \node[draw, thick, rounded corners, fit=(pine)(chr)(pg), inner sep=6mm, label={[grouplabel]above:Disimpan}] (disimpan) {};
+
+    \node[stage, right=14mm of disimpan] (llm) {Gemma4:e4b};
+
+    \node[inner, right=14mm of llm, yshift=20mm] (rt) {Retrieval Time};
+    \node[inner, below=4mm of rt] (lt) {LLM Time};
+    \node[inner, below=4mm of lt] (tk) {Top-K};
+    \node[inner, below=4mm of tk] (hk) {Hit@K};
+    \node[inner, below=4mm of hk] (f1) {F1 Scores};
+    \node[inner, below=4mm of f1] (kual) {Kualitas};
+    \node[draw, thick, rounded corners, fit=(rt)(lt)(tk)(hk)(f1)(kual), inner sep=6mm, label={[grouplabel]above:Pengujian}] (uji) {};
+
+    \node[stage, right=14mm of uji] (anal) {Analisis};
+    \node[stage, right=8mm of anal] (rek) {Rekomendasi};
+
+    \draw[arrow] (dok) -- (tanya);
+    \draw[arrow] (tanya) -- (diolah);
+    \draw[arrow] (diolah) -- (disimpan);
+    \draw[arrow] (disimpan) -- (llm);
+    \draw[arrow] (llm) -- (uji);
+    \draw[arrow] (uji) -- (anal);
+    \draw[arrow] (anal) -- (rek);
+  \end{tikzpicture}}
+  \caption{Alur eksekusi benchmark sistem RAG}
+  \label{fig:bab3alureksekusibenchmark}
+\end{figure}
+
+Pada satu sesi benchmark, 20 dokumen sumber masing-masing menyediakan 5 pertanyaan, sehingga terkumpul 100 kueri unik yang menjadi dasar pengujian. Kueri tersebut diolah melalui \textit{recursive chunking} dan dikonversi menjadi vektor dengan dua model \textit{embedding}, kemudian disimpan ke dalam tiga \textit{vector database} yang diuji, yaitu Pinecone API, ChromaDB lokal, dan \PgVec{}. Setiap kombinasi (database, kueri, repetisi) menjalankan pencarian semantik dan generasi jawaban melalui LLM gemma4:e4b. Pada tahap Pengujian, sistem mencatat enam aspek pengukuran, yaitu \textit{Retrieval Time}, \textit{LLM Time}, Top-K, Hit@K, F1 Scores, dan kualitas retrieval, dengan satuan milidetik untuk metrik latensi. Hasil pengukuran kemudian dianalisis untuk menghasilkan rekomendasi pemilihan konfigurasi database dan model \textit{embedding} pada Bab IV.
 
 \begin{longtable}{|p{0.26\textwidth}|p{0.22\textwidth}|p{0.42\textwidth}|}
   \caption{Parameter konfigurasi benchmark}

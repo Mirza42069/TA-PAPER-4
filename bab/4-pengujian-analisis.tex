@@ -148,10 +148,10 @@ Selain konfigurasi dataset utama tersebut, evaluasi kualitas \textit{retrieval} 
 \end{longtable}
 \endgroup
 
-\section{Perbandingan Umum Antar Embedding dan Database}
-\label{sec:perbandinganumumembedding}
+\section{Analisis Retrieval Time}
+\label{sec:analisisretrievaltime}
 
-Perbandingan awal dilakukan dengan melihat seluruh kombinasi model \textit{embedding} dan database. Tujuan bagian ini adalah mengetahui kecenderungan umum performa sebelum dilakukan analisis per dataset. Ringkasan hasil ditunjukkan pada Tabel \ref{tb:perbandinganembeddingdatabase}.
+Bagian ini membahas waktu \textit{retrieval} pada setiap database untuk kedua model \textit{embedding}. Organisasi per database memungkinkan pembaca melihat karakteristik latensi masing-masing database, baik pada konfigurasi cepat (\MxbaiEmb{}) maupun konfigurasi kualitas tinggi (\QwenEmb{}). Ringkasan numerik untuk seluruh konfigurasi ditampilkan pada Tabel \ref{tb:perbandinganembeddingdatabase}, sedangkan rincian per dataset dapat dilihat pada Tabel \ref{tb:qwenkecepatan} dan \ref{tb:mxbaikecepatan} di subbab sintesis.
 
 \begingroup
 \footnotesize
@@ -183,69 +183,293 @@ Perbandingan awal dilakukan dengan melihat seluruh kombinasi model \textit{embed
 \end{table}
 \endgroup
 
-Pada Tabel \ref{tb:perbandinganembeddingdatabase}, label mxbai merujuk pada \MxbaiEmb{}, sedangkan label qwen3 merujuk pada \QwenEmb{}. Hasil tersebut memperlihatkan dua pola utama. Pertama, \MxbaiEmb{} jauh lebih cepat daripada \QwenEmb{} pada seluruh database. Pada ChromaDB, rata-rata retrieval \MxbaiEmb{} adalah 24.60 ms, sedangkan \QwenEmb{} adalah 2054.40 ms. Perbandingan ini menunjukkan percepatan sekitar 83.5 kali. Pada PostgreSQL, \MxbaiEmb{} mencatat 76.81 ms dibandingkan 2072.25 ms pada \QwenEmb{}, atau sekitar 27.0 kali lebih cepat. Pada Pinecone, \MxbaiEmb{} mencatat 336.53 ms dibandingkan 2364.41 ms pada \QwenEmb{}, atau sekitar 7.0 kali lebih cepat.
+\subsection{Pinecone}
+\label{subsec:retrievalpinecone}
 
-Kedua, \QwenEmb{} menghasilkan kualitas retrieval yang lebih tinggi. Nilai F1 \QwenEmb{} adalah 60.16\%, sedangkan F1 \MxbaiEmb{} adalah 39.42\%. Selisihnya adalah 20.74 poin persentase. Hit@K \QwenEmb{} adalah 93.00\%, sedangkan \MxbaiEmb{} adalah 67.00\%, sehingga terdapat peningkatan 26 poin persentase. Dengan demikian, terdapat pertukaran yang jelas antara kecepatan dan kualitas. \MxbaiEmb{} lebih sesuai untuk sistem yang memprioritaskan latensi rendah, sedangkan \QwenEmb{} lebih sesuai ketika kualitas dokumen hasil retrieval menjadi prioritas.
+Pinecone mencatat rata-rata \textit{retrieval} sebesar 2364.41 ms pada \QwenEmb{} dan 336.53 ms pada \MxbaiEmb{}, sehingga menjadi database paling lambat pada kedua model embedding. Nilai P95 retrieval Pinecone adalah 2589.46 ms pada \QwenEmb{} dan 527.62 ms pada \MxbaiEmb{}. Selisih antara mean dan P95 yang cukup lebar pada \MxbaiEmb{} (sekitar 191 ms) menunjukkan adanya kueri yang lebih lambat dari rata-rata, kemungkinan dipengaruhi oleh fluktuasi latensi jaringan karena Pinecone diakses melalui layanan cloud.
 
-Visualisasi pada Gambar \ref{fig:retrievalmeanembedding} memperjelas rata-rata waktu retrieval pada setiap kombinasi database dan embedding. Agar mudah dibaca, grafik dibuat sebagai bar chart sederhana dan setiap bar menampilkan angka aktual dalam milidetik.
+Stabilitas Pinecone antar repetisi memperkuat indikasi pengaruh jaringan tersebut. Pada \QwenEmb{}, rentang retrieval Pinecone antar repetisi adalah 2338.02 ms sampai 2391.32 ms, dengan variasi sekitar 53 ms. Pada \MxbaiEmb{}, rentang Pinecone jauh lebih lebar yaitu 305.12 ms sampai 400.51 ms, dengan variasi sekitar 95 ms. Variasi yang lebih besar pada \MxbaiEmb{} relatif terhadap nilai rata-rata yang kecil menunjukkan bahwa Pinecone lebih fluktuatif pada konfigurasi dengan retrieval yang sangat cepat.
+
+\subsection{PostgreSQL+pgvector}
+\label{subsec:retrievalpostgres}
+
+\PgVec{} memberikan performa retrieval yang baik pada kedua model embedding. Pada \QwenEmb{}, rata-rata retrieval adalah 2072.25 ms dengan P95 2288.90 ms. Pada \MxbaiEmb{}, rata-rata retrieval adalah 76.81 ms dengan P95 84.82 ms. Selisih antara mean dan P95 yang sangat sempit pada kedua konfigurasi (sekitar 8 ms pada \MxbaiEmb{}) menunjukkan distribusi waktu yang konsisten dan minim outlier.
+
+Stabilitas \PgVec{} antar repetisi juga sangat baik. Pada \QwenEmb{}, retrieval \PgVec{} bergerak pada rentang 2054.57 ms sampai 2089.92 ms. Pada \MxbaiEmb{}, rentang \PgVec{} adalah 75.91 ms sampai 77.94 ms. Konsistensi ini menunjukkan bahwa kombinasi eksekusi lokal dan struktur indeks pgvector memberikan hasil retrieval yang dapat diprediksi antar repetisi.
+
+\subsection{ChromaDB}
+\label{subsec:retrievalchroma}
+
+ChromaDB menjadi database tercepat pada kedua model embedding. Pada \QwenEmb{}, rata-rata retrieval adalah 2054.40 ms dengan P95 2279.15 ms. Pada \MxbaiEmb{}, rata-rata retrieval hanya 24.60 ms dengan P95 32.21 ms. Penurunan sekitar 83.5 kali ketika berpindah dari \QwenEmb{} ke \MxbaiEmb{} menunjukkan bahwa ChromaDB sangat sensitif terhadap dimensi vektor model embedding karena indeks HNSW lokal dieksekusi langsung tanpa overhead jaringan.
+
+Stabilitas antar repetisi ChromaDB juga unggul. Pada \QwenEmb{}, ChromaDB bergerak pada rentang 2045.14 ms sampai 2060.40 ms. Pada \MxbaiEmb{}, rentangnya 23.72 ms sampai 25.62 ms. Variasi yang sangat kecil pada \MxbaiEmb{} memperlihatkan bahwa ChromaDB cocok untuk skenario yang menuntut latensi prediktabel dan rendah.
+
+\subsection{Sintesis Analisis Retrieval Time}
+\label{subsec:sintesisretrievaltime}
+
+Tabel \ref{tb:qwenkecepatan} dan \ref{tb:mxbaikecepatan} menampilkan detail kecepatan ketiga database pada masing-masing model embedding, sedangkan Tabel \ref{tb:qwenrepetisi} dan \ref{tb:mxbairepetisi} menampilkan rincian stabilitas antar lima repetisi pengujian. Gambar \ref{fig:retrievalmeanembedding} memvisualisasikan rata-rata retrieval pada seluruh kombinasi, sedangkan Gambar \ref{fig:bab4speedqwen} dan \ref{fig:bab4speedmxbai} adalah tangkapan layar distribusi waktu retrieval per kueri langsung dari aplikasi benchmark.
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\begin{table}[!htbp]
+  \centering
+  \caption{Ringkasan kecepatan \QwenEmb{}}
+  \label{tb:qwenkecepatan}
+  \resizebox{\textwidth}{!}{%
+\begin{tabular}{|p{0.16\textwidth}|r|r|r|r|r|r|}
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Database} & \textbf{Retr. Mean} & \textbf{Retr. P95} & \textbf{Total Mean} & \textbf{Total Med.} & \textbf{Total P95} & \textbf{LLM Mean} \\
+  \rowcolor[HTML]{C0C0C0}
+  & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} \\
+  \hline
+  Pinecone & 2364.41 & 2589.46 & 10850.46 & 10487.88 & 14037.07 & 8486.05 \\
+  \hline
+  PostgreSQL & 2072.25 & 2288.90 & 10642.66 & 10214.05 & 14005.87 & 8570.41 \\
+  \hline
+  ChromaDB & 2054.40 & 2279.15 & 10544.27 & 10022.94 & 13843.27 & 8489.88 \\
+  \hline
+\end{tabular}}
+\end{table}
+\endgroup
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\begin{table}[!htbp]
+  \centering
+  \caption{Ringkasan kecepatan \MxbaiEmb{}}
+  \label{tb:mxbaikecepatan}
+  \resizebox{\textwidth}{!}{%
+\begin{tabular}{|p{0.16\textwidth}|r|r|r|r|r|r|}
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Database} & \textbf{Retr. Mean} & \textbf{Retr. P95} & \textbf{Total Mean} & \textbf{Total Med.} & \textbf{Total P95} & \textbf{LLM Mean} \\
+  \rowcolor[HTML]{C0C0C0}
+  & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} \\
+  \hline
+  Pinecone & 336.53 & 527.62 & 5696.68 & 4939.84 & 10839.80 & 5360.15 \\
+  \hline
+  PostgreSQL & 76.81 & 84.82 & 5023.10 & 4490.15 & 9478.59 & 4946.28 \\
+  \hline
+  ChromaDB & 24.60 & 32.21 & 4959.45 & 4488.43 & 9516.51 & 4934.85 \\
+  \hline
+\end{tabular}}
+\end{table}
+\endgroup
 
 \begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}
     \begin{axis}[
       ybar,
-      width=0.98\textwidth,
+      width=0.92\textwidth,
       height=0.46\textwidth,
-      bar width=13pt,
+      bar width=14pt,
       ylabel={Retrieval mean (ms)},
-      symbolic x coords={qwen-Chroma,qwen-PostgreSQL,qwen-Pinecone,mxbai-Chroma,mxbai-PostgreSQL,mxbai-Pinecone},
+      symbolic x coords={ChromaDB,PostgreSQL+pgvector,Pinecone},
       xtick=data,
-      xticklabel style={rotate=35,anchor=east,font=\scriptsize},
       ymin=0,
       ymax=2700,
-      enlarge x limits=0.10,
+      enlarge x limits=0.25,
+      legend style={at={(0.5,-0.20)},anchor=north,legend columns=2},
       nodes near coords,
-      nodes near coords style={font=\tiny,rotate=90,anchor=west,yshift=2pt},
+      nodes near coords style={font=\scriptsize,anchor=south,yshift=1pt},
       every node near coord/.append style={/pgf/number format/fixed,/pgf/number format/precision=2},
       grid=major
     ]
-      \addplot coordinates {(qwen-Chroma,2054.40) (qwen-PostgreSQL,2072.25) (qwen-Pinecone,2364.41) (mxbai-Chroma,24.60) (mxbai-PostgreSQL,76.81) (mxbai-Pinecone,336.53)};
+      \addplot coordinates {(ChromaDB,2054.40) (PostgreSQL+pgvector,2072.25) (Pinecone,2364.41)};
+      \addplot coordinates {(ChromaDB,24.60) (PostgreSQL+pgvector,76.81) (Pinecone,336.53)};
+      \legend{qwen3,mxbai}
     \end{axis}
   \end{tikzpicture}
   \caption{Perbandingan retrieval mean antar embedding dan database}
   \label{fig:retrievalmeanembedding}
 \end{figure}
 
-Gambar \ref{fig:totalmedianembedding} menunjukkan bahwa perbedaan waktu total tidak sebesar perbedaan waktu retrieval. Hal ini terjadi karena waktu total juga mencakup proses generasi LLM. Pada \QwenEmb{}, median total berada pada rentang sekitar 10.0 sampai 10.5 detik. Pada \MxbaiEmb{}, median total berada pada rentang sekitar 4.5 sampai 4.9 detik. Dengan demikian, embedding yang lebih cepat tetap memberikan keuntungan end-to-end, tetapi dampaknya tertahan oleh komponen LLM generation.
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{gambar/bab4-speedtest-qwen3.png}
+  \caption{Tangkapan layar hasil pengujian kecepatan pada dataset \QwenEmb{}}
+  \label{fig:bab4speedqwen}
+\end{figure}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{gambar/bab4-speedtest-mxbai.png}
+  \caption{Tangkapan layar hasil pengujian kecepatan pada dataset \MxbaiEmb{}}
+  \label{fig:bab4speedmxbai}
+\end{figure}
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{table}[!htbp]
+  \centering
+  \caption{Stabilitas repetisi \QwenEmb{} berdasarkan retrieval mean}
+  \label{tb:qwenrepetisi}
+\begin{tabular}{|p{0.16\textwidth}|r|r|r|r|r|}
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Database} & \textbf{Rep. 1} & \textbf{Rep. 2} & \textbf{Rep. 3} & \textbf{Rep. 4} & \textbf{Rep. 5} \\
+  \rowcolor[HTML]{C0C0C0}
+  & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} \\
+  \hline
+  Pinecone & 2338.02 & 2365.43 & 2375.38 & 2351.91 & 2391.32 \\
+  \hline
+  PostgreSQL & 2062.80 & 2054.57 & 2081.32 & 2072.62 & 2089.92 \\
+  \hline
+  ChromaDB & 2053.17 & 2045.14 & 2060.40 & 2057.48 & 2055.81 \\
+  \hline
+\end{tabular}
+\end{table}
+\endgroup
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{table}[!htbp]
+  \centering
+  \caption{Stabilitas repetisi \MxbaiEmb{} berdasarkan retrieval mean}
+  \label{tb:mxbairepetisi}
+\begin{tabular}{|p{0.16\textwidth}|r|r|r|r|r|}
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Database} & \textbf{Rep. 1} & \textbf{Rep. 2} & \textbf{Rep. 3} & \textbf{Rep. 4} & \textbf{Rep. 5} \\
+  \rowcolor[HTML]{C0C0C0}
+  & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} \\
+  \hline
+  Pinecone & 400.51 & 314.99 & 338.44 & 323.60 & 305.12 \\
+  \hline
+  PostgreSQL & 75.91 & 76.29 & 76.46 & 77.94 & 77.46 \\
+  \hline
+  ChromaDB & 24.56 & 23.87 & 23.72 & 25.23 & 25.62 \\
+  \hline
+\end{tabular}
+\end{table}
+\endgroup
+
+Pola umum yang muncul dari Gambar \ref{fig:retrievalmeanembedding} adalah bahwa urutan kecepatan retrieval konsisten pada kedua model embedding, yaitu ChromaDB lebih cepat daripada \PgVec{}, dan keduanya lebih cepat daripada Pinecone. Pada \QwenEmb{}, selisih antara ChromaDB dan \PgVec{} sangat tipis (17.85 ms), sedangkan pada \MxbaiEmb{} selisihnya menjadi besar secara proporsional, dengan ChromaDB sekitar 3.1 kali lebih cepat daripada \PgVec{} dan 13.7 kali lebih cepat daripada Pinecone. Hal ini menunjukkan bahwa karakteristik database menjadi lebih dominan ketika model embedding tidak lagi menjadi \textit{bottleneck} utama.
+
+Perbandingan antar embedding pada database yang sama juga memperlihatkan pola yang konsisten. \MxbaiEmb{} lebih cepat daripada \QwenEmb{} pada seluruh database, dengan percepatan sekitar 83.5 kali pada ChromaDB, 27.0 kali pada \PgVec{}, dan 7.0 kali pada Pinecone. Percepatan yang lebih kecil pada Pinecone menunjukkan bahwa latensi jaringan menjadi komponen tetap yang tidak berkurang seiring penurunan dimensi vektor.
+
+\section{Analisis Total Response Time}
+\label{sec:analisistotaltime}
+
+\textit{Total response time} merupakan penjumlahan \textit{retrieval time} dan \textit{LLM generation time}. Karena gemma4:e4b dijalankan pada GPU yang sama untuk seluruh konfigurasi, perbedaan total response time sebagian besar mencerminkan perbedaan retrieval time, tetapi tertahan oleh komponen LLM yang besar. Detail nilai mean, median, dan P95 total untuk masing-masing database telah ditampilkan pada Tabel \ref{tb:qwenkecepatan} dan \ref{tb:mxbaikecepatan}.
+
+\subsection{Pinecone}
+\label{subsec:totalpinecone}
+
+Pinecone mencatat total mean 10850.46 ms dan total median 10487.88 ms pada \QwenEmb{}, dengan P95 total 14037.07 ms. Pada \MxbaiEmb{}, total mean turun menjadi 5696.68 ms, total median menjadi 4939.84 ms, dan P95 total menjadi 10839.80 ms. Walaupun retrieval Pinecone paling lambat di antara ketiga database, kontribusi LLM yang besar pada total response time membuat selisih akhir tidak sebesar selisih retrieval. Akan tetapi, P95 total Pinecone tetap menjadi yang tertinggi pada kedua dataset, sehingga Pinecone memberikan pengalaman pengguna paling lambat pada kondisi \textit{tail latency}.
+
+\subsection{PostgreSQL+pgvector}
+\label{subsec:totalpostgres}
+
+\PgVec{} mencatat total mean 10642.66 ms dan total median 10214.05 ms pada \QwenEmb{}, dengan P95 total 14005.87 ms. Pada \MxbaiEmb{}, total mean menjadi 5023.10 ms, total median menjadi 4490.15 ms, dan P95 total menjadi 9478.59 ms. Nilai P95 total \PgVec{} pada \MxbaiEmb{} merupakan yang terendah di antara ketiga database, menunjukkan bahwa \PgVec{} memberikan pengalaman pengguna paling stabil pada kondisi tail latency untuk konfigurasi cepat.
+
+\subsection{ChromaDB}
+\label{subsec:totalchroma}
+
+ChromaDB mencatat total mean 10544.27 ms dan total median 10022.94 ms pada \QwenEmb{}, dengan P95 total 13843.27 ms. Pada \MxbaiEmb{}, total mean menjadi 4959.45 ms, total median menjadi 4488.43 ms, dan P95 total menjadi 9516.51 ms. ChromaDB memiliki total median paling rendah pada kedua model embedding, menjadikannya pilihan terbaik untuk kebutuhan latensi total yang minim. Pada \QwenEmb{}, ChromaDB bahkan unggul pada seluruh metrik latensi (retrieval mean, median total, dan P95 total).
+
+\subsection{Sintesis Analisis Total Response Time}
+\label{subsec:sintesistotaltime}
+
+Gambar \ref{fig:totalmedianembedding} memperjelas perbandingan total median antar konfigurasi.
 
 \begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}
     \begin{axis}[
       ybar,
-      width=0.98\textwidth,
+      width=0.92\textwidth,
       height=0.46\textwidth,
-      bar width=13pt,
+      bar width=14pt,
       ylabel={Total median (ms)},
-      symbolic x coords={qwen-Chroma,qwen-PostgreSQL,qwen-Pinecone,mxbai-Chroma,mxbai-PostgreSQL,mxbai-Pinecone},
+      symbolic x coords={ChromaDB,PostgreSQL+pgvector,Pinecone},
       xtick=data,
-      xticklabel style={rotate=35,anchor=east,font=\scriptsize},
       ymin=0,
-      ymax=11500,
-      enlarge x limits=0.10,
+      ymax=12000,
+      enlarge x limits=0.25,
+      legend style={at={(0.5,-0.20)},anchor=north,legend columns=2},
       nodes near coords,
-      nodes near coords style={font=\tiny,rotate=90,anchor=west,yshift=2pt},
+      nodes near coords style={font=\scriptsize,anchor=south,yshift=1pt},
       every node near coord/.append style={/pgf/number format/fixed,/pgf/number format/precision=2},
       grid=major
     ]
-      \addplot coordinates {(qwen-Chroma,10022.94) (qwen-PostgreSQL,10214.05) (qwen-Pinecone,10487.88) (mxbai-Chroma,4488.43) (mxbai-PostgreSQL,4490.15) (mxbai-Pinecone,4939.84)};
+      \addplot coordinates {(ChromaDB,10022.94) (PostgreSQL+pgvector,10214.05) (Pinecone,10487.88)};
+      \addplot coordinates {(ChromaDB,4488.43) (PostgreSQL+pgvector,4490.15) (Pinecone,4939.84)};
+      \legend{qwen3,mxbai}
     \end{axis}
   \end{tikzpicture}
   \caption{Perbandingan total median antar embedding dan database}
   \label{fig:totalmedianembedding}
 \end{figure}
 
-Perbedaan kualitas retrieval ditunjukkan pada Gambar \ref{fig:kualitasembedding}. Nilai precision, Hit@K, dan F1 tidak berubah antar database pada model embedding yang sama, sehingga grafik difokuskan pada perbandingan embedding. \QwenEmb{} unggul pada semua metrik kualitas, sedangkan \MxbaiEmb{} unggul pada sisi latensi. Pola ini menjadi dasar utama pembahasan trade-off pada bagian akhir bab.
+Pada \QwenEmb{}, median total berada pada rentang 10.0 sampai 10.5 detik, sedangkan pada \MxbaiEmb{} berada pada rentang 4.5 sampai 4.9 detik. Perbedaan retrieval antar database sebesar puluhan hingga ratusan milidetik tidak terlihat signifikan pada total median karena komponen LLM menyumbang lebih dari 90\% total waktu. Walaupun demikian, ChromaDB tetap menjadi yang paling cepat dari sisi total median pada kedua dataset, sedangkan \PgVec{} unggul pada P95 total \MxbaiEmb{}. Bagi sistem yang lebih memperhatikan median (pengalaman pengguna umum), ChromaDB lebih unggul; bagi sistem yang memprioritaskan P95 (kondisi lambat), \PgVec{} memberikan jaminan yang sedikit lebih baik pada konfigurasi cepat.
+
+\section{Analisis Kualitas Retrieval}
+\label{sec:analisiskualitasretrieval}
+
+Kualitas retrieval diukur dengan tiga metrik utama, yaitu Precision, Hit@K, dan F1 Score, pada Top-K bernilai lima. Tabel \ref{tb:qwenkualitas} menampilkan kualitas retrieval pada dataset \QwenEmb{}, sedangkan Tabel \ref{tb:mxbaikualitas} menampilkan kualitas retrieval pada dataset \MxbaiEmb{}. Pada kedua dataset, ketiga database menghasilkan nilai kualitas yang identik, sehingga perbedaan kualitas hanya berasal dari pemilihan model embedding.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Kualitas retrieval \QwenEmb{}}
+  \label{tb:qwenkualitas}
+\begin{tabular}{|p{0.22\textwidth}|r|r|r|r|}
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Database} & \textbf{Precision} & \textbf{Hit@K} & \textbf{F1} & \textbf{Baris} \\
+  \hline
+  Pinecone & 49.00\% & 93.00\% & 60.16\% & 100 \\
+  \hline
+  PostgreSQL & 49.00\% & 93.00\% & 60.16\% & 100 \\
+  \hline
+  ChromaDB & 49.00\% & 93.00\% & 60.16\% & 100 \\
+  \hline
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Kualitas retrieval \MxbaiEmb{}}
+  \label{tb:mxbaikualitas}
+\begin{tabular}{|p{0.22\textwidth}|r|r|r|r|}
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Database} & \textbf{Precision} & \textbf{Hit@K} & \textbf{F1} & \textbf{Baris} \\
+  \hline
+  Pinecone & 30.40\% & 67.00\% & 39.42\% & 100 \\
+  \hline
+  PostgreSQL & 30.40\% & 67.00\% & 39.42\% & 100 \\
+  \hline
+  ChromaDB & 30.40\% & 67.00\% & 39.42\% & 100 \\
+  \hline
+\end{tabular}
+\end{table}
+
+\subsection{Precision}
+\label{subsec:kualitasprecision}
+
+Precision pada \QwenEmb{} adalah 49.00\% pada Pinecone, \PgVec{}, dan ChromaDB. Pada \MxbaiEmb{}, precision menurun menjadi 30.40\% pada ketiga database. Selisih sebesar 18.60 poin persentase menunjukkan bahwa \QwenEmb{} lebih akurat dalam mengembalikan dokumen yang benar-benar relevan. Nilai precision 49.00\% berarti dari lima dokumen Top-K, sekitar 2.45 dokumen rata-rata bersifat relevan pada \QwenEmb{}, sedangkan pada \MxbaiEmb{} rata-ratanya hanya 1.52 dokumen relevan.
+
+\subsection{Hit@K}
+\label{subsec:kualitashitk}
+
+Hit@K pada \QwenEmb{} adalah 93.00\%, yaitu 93 dari 100 kueri berhasil mendapatkan minimal satu dokumen relevan dalam Top-K 5. Pada \MxbaiEmb{}, Hit@K turun menjadi 67.00\%, sehingga terdapat 33 kueri yang tidak menemukan dokumen relevan sama sekali. Selisih 26 poin persentase ini sangat penting dalam konteks RAG karena ketiadaan dokumen relevan pada hasil retrieval dapat menyebabkan LLM menjawab tanpa basis informasi yang sesuai. Konsekuensinya, jawaban akhir berpotensi menurun walaupun model bahasa yang digunakan kuat.
+
+\subsection{F1 Score}
+\label{subsec:kualitasf1}
+
+F1 Score adalah rata-rata harmonis precision dan recall. Pada \QwenEmb{}, F1 sebesar 60.16\% menunjukkan keseimbangan yang baik antara ketepatan dan kelengkapan hasil retrieval. Pada \MxbaiEmb{}, F1 sebesar 39.42\% menunjukkan bahwa kelengkapan dokumen relevan ikut menurun, bukan hanya precision-nya. Selisih 20.74 poin persentase pada F1 mengonfirmasi bahwa pemilihan model embedding adalah variabel utama yang menentukan kualitas retrieval, sedangkan pemilihan database tidak memberikan perbedaan pada konfigurasi pengujian ini.
+
+\subsection{Sintesis Analisis Kualitas Retrieval}
+\label{subsec:sintesiskualitasretrieval}
+
+Gambar \ref{fig:kualitasembedding} menampilkan perbandingan precision, Hit@K, dan F1 antar model embedding, sedangkan Tabel \ref{tb:distribusikualitasembedding} menampilkan distribusi jumlah dokumen relevan yang ditemukan pada Top-K 5.
 
 \begin{figure}[!htbp]
   \centering
@@ -276,8 +500,6 @@ Perbedaan kualitas retrieval ditunjukkan pada Gambar \ref{fig:kualitasembedding}
   \label{fig:kualitasembedding}
 \end{figure}
 
-Selain metrik rata-rata, distribusi jumlah dokumen relevan yang berhasil ditemukan juga perlu diperhatikan. Tabel \ref{tb:distribusikualitasembedding} menunjukkan bahwa \QwenEmb{} tidak hanya memiliki F1 lebih tinggi, tetapi juga lebih sering mengambil dokumen relevan pada hasil Top-K. Dari 100 kueri, \QwenEmb{} berhasil mendapatkan minimal satu dokumen relevan pada 93 kueri, sedangkan \MxbaiEmb{} berhasil pada 67 kueri.
-
 \begingroup
 \footnotesize
 \setlength{\tabcolsep}{3pt}
@@ -298,221 +520,20 @@ Selain metrik rata-rata, distribusi jumlah dokumen relevan yang berhasil ditemuk
 \end{table}
 \endgroup
 
-Tabel \ref{tb:distribusikualitasembedding} memperlihatkan bahwa \QwenEmb{} memiliki 7 kueri tanpa dokumen relevan pada Top-K 5, sedangkan \MxbaiEmb{} memiliki 33 kueri tanpa dokumen relevan. Rata-rata jumlah dokumen relevan yang ditemukan \QwenEmb{} adalah 2.45 dokumen dari 5 hasil, sedangkan \MxbaiEmb{} hanya 1.52 dokumen. Temuan ini memperkuat interpretasi bahwa perbedaan kualitas retrieval terutama berasal dari pemilihan model embedding.
-
-\section{Analisis Dataset qwen3-embedding:8b}
-\label{sec:analisisqwenembedding}
-
-Dataset pertama menggunakan \QwenEmb{}. Hasil pengujian menunjukkan bahwa seluruh database menghasilkan kualitas retrieval yang sama, tetapi memiliki karakteristik latensi yang berbeda. Dengan demikian, pada dataset ini pembahasan utama diarahkan pada perbedaan waktu retrieval, waktu total, dan kestabilan antar repetisi.
-
-\subsection{Ringkasan Kecepatan}
-\label{subsec:qwenkecepatan}
-
-\begingroup
-\scriptsize
-\setlength{\tabcolsep}{2pt}
-\begin{table}[!htbp]
-  \centering
-  \caption{Ringkasan kecepatan \QwenEmb{}}
-  \label{tb:qwenkecepatan}
-  \resizebox{\textwidth}{!}{%
-\begin{tabular}{|p{0.16\textwidth}|r|r|r|r|r|r|}
-  \hline
-  \rowcolor[HTML]{C0C0C0}
-  \textbf{Database} & \textbf{Retr. Mean} & \textbf{Retr. P95} & \textbf{Total Mean} & \textbf{Total Med.} & \textbf{Total P95} & \textbf{LLM Mean} \\
-  \rowcolor[HTML]{C0C0C0}
-  & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} \\
-  \hline
-  Pinecone & 2364.41 & 2589.46 & 10850.46 & 10487.88 & 14037.07 & 8486.05 \\
-  \hline
-  PostgreSQL & 2072.25 & 2288.90 & 10642.66 & 10214.05 & 14005.87 & 8570.41 \\
-  \hline
-  ChromaDB & 2054.40 & 2279.15 & 10544.27 & 10022.94 & 13843.27 & 8489.88 \\
-  \hline
-\end{tabular}}
-\end{table}
-\endgroup
-
-Tabel \ref{tb:qwenkecepatan} menunjukkan bahwa ChromaDB menjadi database dengan rata-rata retrieval tercepat, yaitu 2054.40 ms. PostgreSQL berada sangat dekat dengan nilai 2072.25 ms, hanya 17.85 ms lebih lambat daripada ChromaDB. Pinecone menjadi database paling lambat dengan rata-rata retrieval 2364.41 ms, atau 310.01 ms lebih lambat daripada ChromaDB.
-
-Apabila dilihat dari median total, ChromaDB juga menjadi konfigurasi terbaik dengan nilai 10022.94 ms. PostgreSQL berada pada posisi kedua dengan 10214.05 ms, sedangkan Pinecone mencatat 10487.88 ms. Hasil ini menunjukkan bahwa ChromaDB unggul pada retrieval dan median total, walaupun perbedaan total antar database lebih kecil daripada perbedaan retrieval karena komponen generasi LLM tetap dominan.
-
-Dari sisi P95 total, ChromaDB memiliki nilai paling rendah sebesar 13843.27 ms. PostgreSQL mencatat 14005.87 ms, sedangkan Pinecone memiliki P95 total tertinggi sebesar 14037.07 ms. Dengan demikian, ChromaDB menjadi konfigurasi terbaik pada retrieval mean, median total, dan \textit{tail latency} untuk dataset \QwenEmb{}.
-
-\subsection{Kualitas Retrieval}
-\label{subsec:qwenkualitas}
-
-\begin{table}[!htbp]
-  \centering
-  \caption{Kualitas retrieval \QwenEmb{}}
-  \label{tb:qwenkualitas}
-\begin{tabular}{|p{0.22\textwidth}|r|r|r|r|}
-  \hline
-  \rowcolor[HTML]{C0C0C0}
-  \textbf{Database} & \textbf{Precision} & \textbf{Hit@K} & \textbf{F1} & \textbf{Baris} \\
-  \hline
-  Pinecone & 49.00\% & 93.00\% & 60.16\% & 100 \\
-  \hline
-  PostgreSQL & 49.00\% & 93.00\% & 60.16\% & 100 \\
-  \hline
-  ChromaDB & 49.00\% & 93.00\% & 60.16\% & 100 \\
-  \hline
-\end{tabular}
-\end{table}
-
-Tabel \ref{tb:qwenkualitas} menunjukkan bahwa kualitas retrieval \QwenEmb{} identik pada ketiga database. Nilai precision sebesar 49.00\%, Hit@K sebesar 93.00\%, dan F1 sebesar 60.16\% muncul pada Pinecone, PostgreSQL, dan ChromaDB. Dengan demikian, pada konfigurasi ini database tidak mengubah kualitas dokumen yang ditemukan. Perbedaan utama terletak pada kecepatan sistem dalam menemukan dan mengembalikan dokumen.
-
-Nilai Hit@K sebesar 93.00\% menunjukkan bahwa sebagian besar kueri berhasil mendapatkan minimal satu dokumen relevan dalam lima hasil teratas. Nilai ini penting dalam konteks RAG karena dokumen yang relevan menjadi dasar penyusunan konteks untuk LLM. Jika dokumen relevan tidak ditemukan pada tahap retrieval, kualitas jawaban akhir berpotensi menurun walaupun model bahasa yang digunakan kuat.
-
-\subsection{Stabilitas Antar Repetisi}
-\label{subsec:qwenstabilitas}
-
-\begingroup
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{table}[!htbp]
-  \centering
-  \caption{Stabilitas repetisi \QwenEmb{} berdasarkan retrieval mean}
-  \label{tb:qwenrepetisi}
-\begin{tabular}{|p{0.16\textwidth}|r|r|r|r|r|}
-  \hline
-  \rowcolor[HTML]{C0C0C0}
-  \textbf{Database} & \textbf{Rep. 1} & \textbf{Rep. 2} & \textbf{Rep. 3} & \textbf{Rep. 4} & \textbf{Rep. 5} \\
-  \rowcolor[HTML]{C0C0C0}
-  & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} \\
-  \hline
-  Pinecone & 2338.02 & 2365.43 & 2375.38 & 2351.91 & 2391.32 \\
-  \hline
-  PostgreSQL & 2062.80 & 2054.57 & 2081.32 & 2072.62 & 2089.92 \\
-  \hline
-  ChromaDB & 2053.17 & 2045.14 & 2060.40 & 2057.48 & 2055.81 \\
-  \hline
-\end{tabular}
-\end{table}
-\endgroup
-
-Tabel \ref{tb:qwenrepetisi} menunjukkan bahwa PostgreSQL dan ChromaDB memiliki stabilitas retrieval yang baik pada setiap repetisi. PostgreSQL berada pada rentang 2054.57 ms sampai 2089.92 ms, sedangkan ChromaDB berada pada rentang 2045.14 ms sampai 2060.40 ms. Pinecone berada pada rentang 2338.02 ms sampai 2391.32 ms. Variasi Pinecone masih relatif kecil, tetapi seluruh repetisinya tetap berada di atas PostgreSQL dan ChromaDB.
-
-\section{Analisis Dataset mxbai-embed-large}
-\label{sec:analisismxbaiembedding}
-
-Dataset kedua menggunakan \MxbaiEmb{}. Pada dataset ini, seluruh database menghasilkan waktu retrieval yang jauh lebih cepat dibandingkan dataset pertama. Namun, nilai kualitas retrieval lebih rendah daripada \QwenEmb{}. Hal ini menunjukkan bahwa \MxbaiEmb{} memiliki karakteristik yang lebih kuat pada sisi latensi daripada kualitas retrieval.
-
-\subsection{Ringkasan Kecepatan}
-\label{subsec:mxbaikecepatan}
-
-\begingroup
-\scriptsize
-\setlength{\tabcolsep}{2pt}
-\begin{table}[!htbp]
-  \centering
-  \caption{Ringkasan kecepatan \MxbaiEmb{}}
-  \label{tb:mxbaikecepatan}
-  \resizebox{\textwidth}{!}{%
-\begin{tabular}{|p{0.16\textwidth}|r|r|r|r|r|r|}
-  \hline
-  \rowcolor[HTML]{C0C0C0}
-  \textbf{Database} & \textbf{Retr. Mean} & \textbf{Retr. P95} & \textbf{Total Mean} & \textbf{Total Med.} & \textbf{Total P95} & \textbf{LLM Mean} \\
-  \rowcolor[HTML]{C0C0C0}
-  & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} \\
-  \hline
-  Pinecone & 336.53 & 527.62 & 5696.68 & 4939.84 & 10839.80 & 5360.15 \\
-  \hline
-  PostgreSQL & 76.81 & 84.82 & 5023.10 & 4490.15 & 9478.59 & 4946.28 \\
-  \hline
-  ChromaDB & 24.60 & 32.21 & 4959.45 & 4488.43 & 9516.51 & 4934.85 \\
-  \hline
-\end{tabular}}
-\end{table}
-\endgroup
-
-Berdasarkan Tabel \ref{tb:mxbaikecepatan}, ChromaDB menjadi database tercepat dengan rata-rata retrieval 24.60 ms. PostgreSQL berada pada posisi kedua dengan 76.81 ms, sedangkan Pinecone memiliki rata-rata retrieval 336.53 ms. Dengan demikian, ChromaDB sekitar 3.1 kali lebih cepat daripada PostgreSQL dan sekitar 13.7 kali lebih cepat daripada Pinecone.
-
-Pola yang sama juga terlihat pada median total. ChromaDB menghasilkan median total terendah sebesar 4488.43 ms, diikuti PostgreSQL sebesar 4490.15 ms, dan Pinecone sebesar 4939.84 ms. Perbedaan ChromaDB dan PostgreSQL pada median total hanya 1.72 ms, tetapi perbedaan retrieval mean-nya mencapai 52.21 ms. Hal ini menunjukkan bahwa waktu generasi LLM cukup dominan dalam total respons, sehingga keunggulan retrieval tidak selalu terlihat secara proporsional pada total latency.
-
-Pada P95 total, PostgreSQL menjadi yang terbaik dengan 9478.59 ms, diikuti ChromaDB sebesar 9516.51 ms dan Pinecone sebesar 10839.80 ms. Dengan demikian, untuk \MxbaiEmb{}, ChromaDB unggul pada retrieval mean dan median total, sedangkan PostgreSQL sedikit lebih baik pada P95 total.
-
-\subsection{Kualitas Retrieval}
-\label{subsec:mxbaikualitas}
-
-\begin{table}[!htbp]
-  \centering
-  \caption{Kualitas retrieval \MxbaiEmb{}}
-  \label{tb:mxbaikualitas}
-\begin{tabular}{|p{0.22\textwidth}|r|r|r|r|}
-  \hline
-  \rowcolor[HTML]{C0C0C0}
-  \textbf{Database} & \textbf{Precision} & \textbf{Hit@K} & \textbf{F1} & \textbf{Baris} \\
-  \hline
-  Pinecone & 30.40\% & 67.00\% & 39.42\% & 100 \\
-  \hline
-  PostgreSQL & 30.40\% & 67.00\% & 39.42\% & 100 \\
-  \hline
-  ChromaDB & 30.40\% & 67.00\% & 39.42\% & 100 \\
-  \hline
-\end{tabular}
-\end{table}
-
-Tabel \ref{tb:mxbaikualitas} memperlihatkan bahwa kualitas retrieval \MxbaiEmb{} sama pada ketiga database. Precision sebesar 30.40\%, Hit@K sebesar 67.00\%, dan F1 sebesar 39.42\% menunjukkan bahwa model ini lebih cepat, tetapi hasil retrieval-nya tidak sebaik \QwenEmb{}. Pada aplikasi helpdesk, hal ini perlu diperhatikan karena waktu respons cepat tidak cukup apabila dokumen yang diberikan ke LLM kurang relevan.
-
-\subsection{Stabilitas Antar Repetisi}
-\label{subsec:mxbaistabilitas}
-
-\begingroup
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{table}[!htbp]
-  \centering
-  \caption{Stabilitas repetisi \MxbaiEmb{} berdasarkan retrieval mean}
-  \label{tb:mxbairepetisi}
-\begin{tabular}{|p{0.16\textwidth}|r|r|r|r|r|}
-  \hline
-  \rowcolor[HTML]{C0C0C0}
-  \textbf{Database} & \textbf{Rep. 1} & \textbf{Rep. 2} & \textbf{Rep. 3} & \textbf{Rep. 4} & \textbf{Rep. 5} \\
-  \rowcolor[HTML]{C0C0C0}
-  & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} \\
-  \hline
-  Pinecone & 400.51 & 314.99 & 338.44 & 323.60 & 305.12 \\
-  \hline
-  PostgreSQL & 75.91 & 76.29 & 76.46 & 77.94 & 77.46 \\
-  \hline
-  ChromaDB & 24.56 & 23.87 & 23.72 & 25.23 & 25.62 \\
-  \hline
-\end{tabular}
-\end{table}
-\endgroup
-
-Tabel \ref{tb:mxbairepetisi} menunjukkan bahwa PostgreSQL dan ChromaDB memiliki variasi antar repetisi yang kecil. PostgreSQL berada pada rentang 75.91 ms sampai 77.94 ms, sedangkan ChromaDB berada pada rentang 23.72 ms sampai 25.62 ms. Pinecone memiliki rentang yang lebih besar, yaitu 305.12 ms sampai 400.51 ms. Variasi ini menunjukkan bahwa Pinecone lebih fluktuatif pada konfigurasi \MxbaiEmb{} dibandingkan dua database lokal.
+Distribusi pada Tabel \ref{tb:distribusikualitasembedding} memperlihatkan bahwa \QwenEmb{} tidak hanya menghasilkan F1 lebih tinggi, tetapi juga lebih sering menemukan dokumen relevan pada hasil Top-K. Dari 100 kueri, \QwenEmb{} memiliki 7 kueri tanpa dokumen relevan, sedangkan \MxbaiEmb{} memiliki 33 kueri tanpa dokumen relevan. Rata-rata jumlah dokumen relevan yang ditemukan \QwenEmb{} adalah 2.45 dokumen dari 5 hasil, sedangkan \MxbaiEmb{} hanya 1.52 dokumen. Temuan ini memperkuat interpretasi bahwa perbedaan kualitas retrieval terutama berasal dari pemilihan model embedding, bukan dari pemilihan database. Dengan demikian, pertukaran utama yang muncul pada penelitian ini adalah antara kualitas retrieval (lebih baik pada \QwenEmb{}) dan kecepatan retrieval (lebih baik pada \MxbaiEmb{}).
 
 \section{Analisis Sensitivitas Top-K}
 \label{sec:analisistopk}
 
 Pengujian sensitivitas Top-K dilakukan untuk mengetahui dampak perubahan jumlah dokumen yang diambil terhadap waktu retrieval. Nilai Top-K yang diuji adalah 1, 2, 3, 5, 8, 10, 15, dan 20. Tabel \ref{tb:topkqwen} dan Tabel \ref{tb:topkmxbai} menampilkan hasil lengkap untuk masing-masing model embedding.
 
-Grafik pada Gambar \ref{fig:topkqwen} dan Gambar \ref{fig:topkmxbai} dibuat sebagai \textit{line chart} agar pola perubahan antar nilai Top-K terlihat lebih jelas. Tabel tetap disertakan untuk menampilkan angka lengkap pada seluruh Top-K.
+Visualisasi tren Top-K untuk dataset \QwenEmb{} dapat dilihat pada Gambar \ref{fig:bab4scalqwen} yang merupakan tangkapan layar langsung dari aplikasi benchmark, sedangkan rincian angka pada seluruh nilai Top-K disajikan pada Tabel \ref{tb:topkqwen}.
 
 \begin{figure}[!htbp]
   \centering
-  \begin{tikzpicture}
-    \begin{axis}[
-      width=0.92\textwidth,
-      height=0.42\textwidth,
-      ylabel={Mean retrieval (ms)},
-      xlabel={Top-K},
-      xtick={1,2,3,5,8,10,15,20},
-      ymin=0,
-      ymax=430,
-      legend style={at={(0.5,1.04)},anchor=south,legend columns=3},
-      grid=major
-    ]
-      \addplot+[mark=*] coordinates {(1,400.18) (2,368.66) (3,388.86) (5,362.47) (8,377.10) (10,387.96) (15,394.49) (20,387.99)};
-      \addplot+[mark=square*] coordinates {(1,90.36) (2,91.07) (3,92.15) (5,93.67) (8,95.61) (10,97.53) (15,100.80) (20,103.65)};
-      \addplot+[mark=triangle*] coordinates {(1,70.84) (2,71.02) (3,71.97) (5,71.62) (8,71.10) (10,71.40) (15,71.82) (20,71.57)};
-      \legend{Pinecone,PostgreSQL,ChromaDB}
-    \end{axis}
-  \end{tikzpicture}
-  \caption{Sensitivitas Top-K pada \QwenEmb{}}
-  \label{fig:topkqwen}
+  \includegraphics[width=0.98\textwidth]{gambar/bab4-scalability-qwen3.png}
+  \caption{Tangkapan layar tren \textit{retrieval} terhadap Top-K pada \QwenEmb{}}
+  \label{fig:bab4scalqwen}
 \end{figure}
 
 \begingroup
@@ -540,28 +561,13 @@ Grafik pada Gambar \ref{fig:topkqwen} dan Gambar \ref{fig:topkmxbai} dibuat seba
 
 Pada \QwenEmb{}, ChromaDB menunjukkan performa paling stabil terhadap perubahan Top-K. Nilainya bergerak dalam rentang sempit dari 70.84 ms pada Top-K 1 menjadi 71.57 ms pada Top-K 20. PostgreSQL menunjukkan kenaikan lebih jelas dari 90.36 ms menjadi 103.65 ms. Pinecone tidak menunjukkan pola kenaikan yang konsisten, tetapi nilainya tetap lebih tinggi daripada PostgreSQL dan ChromaDB pada seluruh nilai Top-K.
 
+Visualisasi tren Top-K untuk dataset \MxbaiEmb{} dapat dilihat pada Gambar \ref{fig:bab4scalmxbai}, sedangkan rincian angka disajikan pada Tabel \ref{tb:topkmxbai}.
+
 \begin{figure}[!htbp]
   \centering
-  \begin{tikzpicture}
-    \begin{axis}[
-      width=0.92\textwidth,
-      height=0.42\textwidth,
-      ylabel={Mean retrieval (ms)},
-      xlabel={Top-K},
-      xtick={1,2,3,5,8,10,15,20},
-      ymin=0,
-      ymax=370,
-      legend style={at={(0.5,1.04)},anchor=south,legend columns=3},
-      grid=major
-    ]
-      \addplot+[mark=*] coordinates {(1,295.42) (2,293.12) (3,312.23) (5,306.93) (8,344.10) (10,298.57) (15,301.97) (20,311.24)};
-      \addplot+[mark=square*] coordinates {(1,76.72) (2,74.20) (3,79.94) (5,76.43) (8,78.97) (10,78.89) (15,80.87) (20,80.26)};
-      \addplot+[mark=triangle*] coordinates {(1,22.37) (2,21.90) (3,22.45) (5,22.92) (8,23.33) (10,23.51) (15,23.82) (20,23.39)};
-      \legend{Pinecone,PostgreSQL,ChromaDB}
-    \end{axis}
-  \end{tikzpicture}
-  \caption{Sensitivitas Top-K pada \MxbaiEmb{}}
-  \label{fig:topkmxbai}
+  \includegraphics[width=0.98\textwidth]{gambar/bab4-scalability-mxbai.png}
+  \caption{Tangkapan layar tren \textit{retrieval} terhadap Top-K pada \MxbaiEmb{}}
+  \label{fig:bab4scalmxbai}
 \end{figure}
 
 \begingroup
@@ -594,26 +600,32 @@ Pada \MxbaiEmb{}, ChromaDB tetap menjadi database tercepat pada semua nilai Top-
 
 Pengujian indikasi skalabilitas corpus dilakukan dengan mengubah jumlah dokumen menjadi 5, 10, 15, dan 20. Pengujian ini tidak dimaksudkan untuk menyimpulkan skalabilitas pada skala produksi besar, tetapi untuk melihat apakah penambahan corpus pada rentang kecil hingga menengah menyebabkan perubahan waktu retrieval yang berarti. Dengan demikian, hasil pada bagian ini dibaca sebagai pengamatan awal terhadap kestabilan retrieval, bukan sebagai hasil \textit{stress test} atau \textit{load test}.
 
-Gambar \ref{fig:skalabilitasqwen} dan Gambar \ref{fig:skalabilitasmxbai} menampilkan perubahan waktu retrieval pada seluruh ukuran corpus yang diuji, yaitu 5, 10, 15, dan 20 dokumen. Bentuk \textit{line chart} dipilih agar kestabilan dan arah perubahan setiap database lebih mudah dibandingkan.
+Gambar \ref{fig:skalabilitasqwen} dan Gambar \ref{fig:skalabilitasmxbai} menampilkan perubahan waktu retrieval pada seluruh ukuran corpus yang diuji, yaitu 5, 10, 15, dan 20 dokumen, dalam bentuk grouped bar chart agar perbedaan tiap database pada setiap ukuran corpus terlihat jelas.
 
 \begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}
     \begin{axis}[
+      ybar,
       width=0.92\textwidth,
       height=0.42\textwidth,
+      bar width=10pt,
       ylabel={Mean retrieval (ms)},
-      xlabel={Jumlah dokumen},
-      xtick={5,10,15,20},
+      symbolic x coords={5 Doc,10 Doc,15 Doc,20 Doc},
+      xtick=data,
       ymin=0,
-      ymax=420,
-      legend style={at={(0.5,1.04)},anchor=south,legend columns=3},
+      ymax=430,
+      enlarge x limits=0.20,
+      legend style={at={(0.5,-0.20)},anchor=north,legend columns=3},
+      nodes near coords,
+      nodes near coords style={font=\tiny,anchor=south,yshift=1pt},
+      every node near coord/.append style={/pgf/number format/fixed,/pgf/number format/precision=2},
       grid=major
     ]
-      \addplot+[mark=*] coordinates {(5,388.03) (10,363.61) (15,372.28) (20,379.73)};
-      \addplot+[mark=square*] coordinates {(5,76.35) (10,76.69) (15,76.06) (20,76.57)};
-      \addplot+[mark=triangle*] coordinates {(5,70.16) (10,71.37) (15,71.78) (20,71.50)};
-      \legend{Pinecone,PostgreSQL,ChromaDB}
+      \addplot coordinates {(5 Doc,388.03) (10 Doc,363.61) (15 Doc,372.28) (20 Doc,379.73)};
+      \addplot coordinates {(5 Doc,76.35) (10 Doc,76.69) (15 Doc,76.06) (20 Doc,76.57)};
+      \addplot coordinates {(5 Doc,70.16) (10 Doc,71.37) (15 Doc,71.78) (20 Doc,71.50)};
+      \legend{Pinecone,PostgreSQL+pgvector,ChromaDB}
     \end{axis}
   \end{tikzpicture}
   \caption{Indikasi skalabilitas corpus pada \QwenEmb{}}
@@ -648,20 +660,26 @@ Pada \QwenEmb{}, PostgreSQL menunjukkan waktu retrieval yang paling stabil ketik
   \centering
   \begin{tikzpicture}
     \begin{axis}[
+      ybar,
       width=0.92\textwidth,
       height=0.42\textwidth,
+      bar width=10pt,
       ylabel={Mean retrieval (ms)},
-      xlabel={Jumlah dokumen},
-      xtick={5,10,15,20},
+      symbolic x coords={5 Doc,10 Doc,15 Doc,20 Doc},
+      xtick=data,
       ymin=0,
-      ymax=360,
-      legend style={at={(0.5,1.04)},anchor=south,legend columns=3},
+      ymax=380,
+      enlarge x limits=0.20,
+      legend style={at={(0.5,-0.20)},anchor=north,legend columns=3},
+      nodes near coords,
+      nodes near coords style={font=\tiny,anchor=south,yshift=1pt},
+      every node near coord/.append style={/pgf/number format/fixed,/pgf/number format/precision=2},
       grid=major
     ]
-      \addplot+[mark=*] coordinates {(5,335.26) (10,319.38) (15,338.17) (20,320.33)};
-      \addplot+[mark=square*] coordinates {(5,72.06) (10,72.51) (15,71.19) (20,71.17)};
-      \addplot+[mark=triangle*] coordinates {(5,23.07) (10,24.57) (15,24.30) (20,23.02)};
-      \legend{Pinecone,PostgreSQL,ChromaDB}
+      \addplot coordinates {(5 Doc,335.26) (10 Doc,319.38) (15 Doc,338.17) (20 Doc,320.33)};
+      \addplot coordinates {(5 Doc,72.06) (10 Doc,72.51) (15 Doc,71.19) (20 Doc,71.17)};
+      \addplot coordinates {(5 Doc,23.07) (10 Doc,24.57) (15 Doc,24.30) (20 Doc,23.02)};
+      \legend{Pinecone,PostgreSQL+pgvector,ChromaDB}
     \end{axis}
   \end{tikzpicture}
   \caption{Indikasi skalabilitas corpus pada \MxbaiEmb{}}

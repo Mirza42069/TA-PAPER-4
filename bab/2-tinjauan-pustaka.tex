@@ -70,6 +70,21 @@ Beberapa istilah penting dalam proses embedding dan pencarian semantik adalah se
   \item \textbf{Similarity Score}: nilai yang menunjukkan tingkat kemiripan antara query embedding dan document embedding. Semakin tinggi skor, semakin besar kemungkinan dokumen tersebut relevan terhadap kueri.
 \end{enumerate}
 
+\subsection{Cara Kerja Sistem RAG}
+\label{subsec:carakerjarag}
+
+Subbab ini menjelaskan bagaimana komponen-komponen yang telah diuraikan sebelumnya, yaitu RAG, \textit{vector database}, dan \textit{embedding}, bekerja bersama menjadi satu sistem yang utuh. Pemahaman alur kerja ini menjadi dasar bagi rancangan implementasi dan benchmark yang dibahas pada Bab III, sehingga setiap pengukuran pada Bab IV dapat dikaitkan dengan komponen yang berperan.
+
+Fase pertama adalah \textit{ingesti dokumen}. Sistem memuat dokumen sumber dalam format PDF, lalu mengekstraksi isi tekstual setiap halaman beserta metadata seperti nama dokumen dan nomor halaman. Teks hasil ekstraksi kemudian dibersihkan dari karakter dan spasi berlebih agar bentuknya konsisten. Setelah itu, dokumen dibagi menjadi \textit{chunk} berukuran lebih kecil dengan \textit{overlap} agar konteks tetap terjaga pada batas potongan. Setiap chunk dikonversi menjadi vektor menggunakan model \textit{embedding}, kemudian disimpan ke dalam \textit{vector database} bersama teks chunk dan metadata sumbernya. Fase ini menentukan kualitas dasar sistem karena chunk dan vektor yang dihasilkan menjadi basis pencarian semua kueri berikutnya.
+
+Fase kedua adalah \textit{indexing} di sisi database. Setelah vektor dimasukkan, database menyusun struktur indeks \textit{Approximate Nearest Neighbor} (ANN) untuk mempercepat pencarian kemiripan. Pinecone mengelola proses ini secara otomatis pada layanan cloud, PostgreSQL dengan pgvector membangun indeks ANN seperti IVFFlat atau HNSW pada tabel relasional yang menyimpan kolom vektor, sedangkan ChromaDB membangun indeks HNSW secara lokal pada penyimpanan persisten. Perbedaan mekanisme indeks ini menjadi salah satu penyebab perbedaan waktu \textit{retrieval} yang teramati antar database, walaupun data sumber dan model embedding yang digunakan identik.
+
+Fase ketiga adalah \textit{kueri dan pencarian semantik}. Ketika pengguna mengirim pertanyaan, sistem mengubah pertanyaan tersebut menjadi \textit{query embedding} menggunakan model yang sama dengan tahap ingesti. Konsistensi model embedding penting karena pencarian kemiripan hanya valid jika dokumen dan kueri berada pada ruang vektor yang sebanding. Database kemudian melakukan \textit{similarity search} berdasarkan ukuran kemiripan seperti \textit{cosine similarity} atau \textit{inner product}, lalu mengembalikan Top-K chunk dengan skor kemiripan tertinggi. Pada penelitian ini, Top-K utama bernilai lima, sehingga sistem selalu mengambil maksimal lima chunk teratas untuk setiap kueri.
+
+Fase keempat adalah \textit{prompt assembly} dan \textit{generasi jawaban}. Chunk hasil retrieval digabungkan menjadi satu blok konteks, kemudian ditempelkan pada \textit{prompt template} bersama pertanyaan pengguna. Prompt lengkap tersebut dikirim ke LLM gemma4:e4b yang dijalankan melalui Ollama secara lokal. LLM kemudian menghasilkan jawaban berbasis konteks yang diberikan, bukan sepenuhnya berbasis pengetahuan internalnya. Dengan demikian, jawaban yang dihasilkan lebih terikat pada dokumen sumber dan risiko \textit{hallucination} dapat ditekan dibandingkan menggunakan LLM tanpa retrieval.
+
+Fase kelima adalah \textit{pengukuran waktu} oleh sistem benchmark. Pada setiap kueri, sistem mencatat tiga jenis waktu, yaitu \textit{retrieval time} (mencakup pembuatan query embedding, komunikasi ke database, similarity search, dan pengembalian dokumen), \textit{LLM generation time} (waktu dari penerimaan konteks sampai jawaban selesai dihasilkan), dan \textit{total response time} (jumlah keduanya). Pengukuran ini diulang pada seluruh kombinasi database, model embedding, dan repetisi yang ditentukan, lalu hasilnya diagregasi menjadi metrik seperti rata-rata, median, P95, minimum, dan maksimum. Khusus untuk Pinecone, \textit{retrieval time} juga mencakup latensi jaringan karena database diakses melalui layanan cloud, sehingga hasilnya merepresentasikan pengalaman pengguna nyata ketika menggunakan layanan tersebut.
+
 \subsection{Arsitektur Vector Database yang Diuji}
 \label{subsec:arsitekturvectordatabase}
 
@@ -119,31 +134,27 @@ Ollama adalah platform perangkat lunak yang dirancang untuk menyederhanakan pros
 \subsection{Metrik Evaluasi Performa}
 \label{subsec:metrikevaluasi}
 
-Untuk membandingkan performa ketiga arsitektur \textit{vector database}, penelitian ini menggunakan metrik latensi, metrik kualitas retrieval, dan metrik skalabilitas. Metrik latensi digunakan untuk melihat kecepatan sistem, sedangkan metrik kualitas retrieval digunakan untuk melihat apakah dokumen yang diambil benar-benar relevan dengan kueri.
+Untuk membandingkan performa ketiga arsitektur \textit{vector database}, penelitian ini menggunakan kelompok metrik yang dirancang untuk mengukur kecepatan sistem, kualitas pencarian dokumen, dan stabilitas performa pada variasi parameter pengujian. Metrik dibagi menjadi empat kelompok yang saling melengkapi sehingga hasil pengujian dapat dibaca dari sudut pandang latensi, statistik distribusi, kualitas retrieval, dan kestabilan pada perubahan parameter.
 
-\begin{enumerate}[nolistsep]
-  \item \textbf{Retrieval Time}: Waktu yang diperlukan untuk melakukan pencarian vektor dan mengambil dokumen yang relevan dari database.
+\subsection{Metrik Latensi}
+\label{subsec:metriklatensi}
 
-  \item \textbf{LLM Generation Time}: Waktu yang diperlukan oleh model bahasa untuk menghasilkan jawaban berdasarkan konteks yang diberikan.
+Metrik latensi mengukur kecepatan sistem dalam merespons kueri pengguna. \textbf{Retrieval Time} adalah waktu yang diperlukan untuk melakukan pencarian vektor dan mengambil dokumen yang relevan dari database. \textbf{LLM Generation Time} adalah waktu yang diperlukan oleh model bahasa untuk menghasilkan jawaban berdasarkan konteks yang diberikan. \textbf{Total Response Time} merupakan penjumlahan dari \textit{retrieval time} dan \textit{LLM generation time}, yang merepresentasikan waktu total yang dialami pengguna sejak kueri dikirim sampai jawaban selesai dihasilkan.
 
-  \item \textbf{Total Response Time}: Penjumlahan dari \textit{retrieval time} dan \textit{LLM generation time}, yang merepresentasikan waktu total yang dialami pengguna.
+\subsection{Statistik Pengukuran}
+\label{subsec:statistikpengukuran}
 
-  \item \textbf{Mean}: Nilai rata-rata dari seluruh hasil pengukuran. Metrik ini berguna untuk melihat performa umum, tetapi dapat dipengaruhi oleh nilai ekstrem atau \textit{outlier}.
+Hasil pengukuran latensi dirangkum menggunakan beberapa statistik agar interpretasinya tidak hanya bergantung pada satu nilai. \textbf{Mean} adalah nilai rata-rata dari seluruh hasil pengukuran. Metrik ini berguna untuk melihat performa umum, tetapi dapat dipengaruhi oleh nilai ekstrem atau \textit{outlier}. \textbf{Median} adalah nilai tengah dari seluruh hasil pengukuran setelah data diurutkan. Median digunakan untuk membaca pengalaman pengguna yang lebih umum karena lebih tahan terhadap \textit{outlier} dibandingkan mean. \textbf{P95} adalah nilai persentil ke-95, yaitu batas waktu ketika 95\% pengukuran berada di bawah nilai tersebut. P95 digunakan untuk melihat kondisi lambat atau \textit{tail latency} yang tetap penting pada sistem interaktif seperti chatbot.
 
-  \item \textbf{Median}: Nilai tengah dari seluruh hasil pengukuran setelah data diurutkan. Median digunakan untuk membaca pengalaman pengguna yang lebih umum karena lebih tahan terhadap \textit{outlier} dibandingkan mean.
+\subsection{Metrik Kualitas Retrieval}
+\label{subsec:metrikkualitasretrieval}
 
-  \item \textbf{P95}: Nilai persentil ke-95, yaitu batas waktu ketika 95\% pengukuran berada di bawah nilai tersebut. P95 digunakan untuk melihat kondisi lambat atau \textit{tail latency} yang tetap penting pada sistem interaktif seperti chatbot.
+Metrik kualitas retrieval menilai apakah dokumen yang diambil benar-benar relevan dengan kueri. \textbf{Precision} adalah proporsi dokumen hasil retrieval yang benar-benar relevan. Jika sistem mengambil lima dokumen dan tiga di antaranya relevan, maka precision bernilai 3/5 atau 60\%. \textbf{Recall} adalah proporsi dokumen relevan yang berhasil ditemukan oleh sistem dari seluruh dokumen relevan yang seharusnya ditemukan, sehingga menunjukkan seberapa lengkap sistem mengambil informasi yang benar. \textbf{Hit@K} adalah persentase kueri yang berhasil mendapatkan minimal satu dokumen relevan dalam K hasil teratas. Metrik ini penting pada RAG karena satu dokumen relevan saja dapat membantu LLM menghasilkan jawaban yang lebih tepat. \textbf{F1 Score} adalah rata-rata harmonis antara precision dan recall, yang digunakan ketika evaluasi perlu menyeimbangkan ketepatan dokumen yang diambil dan kelengkapan dokumen relevan yang berhasil ditemukan.
 
-  \item \textbf{Precision}: Proporsi dokumen hasil retrieval yang benar-benar relevan. Jika sistem mengambil lima dokumen dan tiga di antaranya relevan, maka precision bernilai 3/5 atau 60\%.
+\subsection{Indikasi Skalabilitas}
+\label{subsec:indikasiskalabilitas}
 
-  \item \textbf{Recall}: Proporsi dokumen relevan yang berhasil ditemukan oleh sistem dari seluruh dokumen relevan yang seharusnya ditemukan. Recall menunjukkan seberapa lengkap sistem mengambil informasi yang benar.
-
-  \item \textbf{Hit@K}: Persentase kueri yang berhasil mendapatkan minimal satu dokumen relevan dalam K hasil teratas. Metrik ini penting pada RAG karena satu dokumen relevan saja dapat membantu LLM menghasilkan jawaban yang lebih tepat.
-
-  \item \textbf{F1 Score}: Rata-rata harmonis antara precision dan recall. F1 digunakan ketika evaluasi perlu menyeimbangkan ketepatan dokumen yang diambil dan kelengkapan dokumen relevan yang berhasil ditemukan.
-
-  \item \textbf{Skalabilitas}: Kemampuan sistem untuk mempertahankan performa yang konsisten ketika parameter pencarian atau ukuran corpus berubah. Dalam penelitian ini, skalabilitas dibaca sebagai indikasi berdasarkan variasi Top-K dan jumlah dokumen, bukan sebagai pengujian beban pengguna paralel.
-\end{enumerate}
+\textbf{Skalabilitas} pada penelitian ini didefinisikan sebagai kemampuan sistem untuk mempertahankan performa yang konsisten ketika parameter pencarian atau ukuran corpus berubah. Dalam pengujian, skalabilitas dibaca sebagai indikasi berdasarkan variasi Top-K dan jumlah dokumen pada corpus, bukan sebagai pengujian beban pengguna paralel. Pendekatan ini memungkinkan analisis kestabilan retrieval pada rentang pengujian terbatas tanpa membutuhkan infrastruktur \textit{load testing} berskala produksi.
 
 \fussy
 \endgroup

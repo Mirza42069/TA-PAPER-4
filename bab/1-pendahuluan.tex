@@ -38,30 +38,6 @@ Penelitian ini bertujuan untuk melakukan komparasi dan analisis kuantitatif terh
 
 Penelitian ini dibatasi pada perbandingan tiga arsitektur \textit{vector database}: Pinecone (\textit{managed cloud}), ChromaDB (\textit{self-hosted}), dan PostgreSQL+pgvector (\textit{self-hosted} dengan Docker). Sumber data menggunakan 20 dokumen panduan dan dokumen operasional sebagai \textit{knowledge base}. Evaluasi menggunakan 100 kueri unik pada daftar benchmark. Metrik evaluasi difokuskan pada \textit{retrieval time}, \textit{LLM generation time}, \textit{total response time}, precision, Hit@K, dan F1. Penelitian menggunakan model \textit{pre-trained} tanpa \textit{fine-tuning}, dengan teknik \textit{chunking} yang diseragamkan untuk semua pengujian. Pengujian skalabilitas pada penelitian ini dibatasi pada variasi Top-K dan ukuran corpus, sehingga belum mencakup pengujian pengguna paralel atau beban produksi besar.
 
-\section{Kontribusi Penelitian}
-\label{sec:kontribusipenelitian}
-
-Kontribusi utama penelitian ini adalah sebagai berikut:
-
-\begin{enumerate}[nolistsep]
-  \item Menyajikan benchmark empiris terhadap Pinecone, ChromaDB, dan PostgreSQL+pgvector pada pipeline RAG yang sama.
-
-  \item Membandingkan pengaruh database dan model embedding terhadap latensi retrieval, total respons, dan kualitas retrieval.
-
-  \item Memberikan interpretasi trade-off antara kecepatan, kualitas retrieval, fleksibilitas data, dan kemudahan operasional untuk skenario chatbot helpdesk.
-\end{enumerate}
-
-\section{Manfaat}
-\label{sec:manfaat}
-
-Hasil penelitian ini diharapkan dapat memberikan:
-
-\begin{enumerate}[nolistsep]
-  \item \textbf{Manfaat Praktis}: Panduan teknis yang solid bagi para pengembang, arsitek sistem, dan organisasi dalam mengambil keputusan strategis saat memilih infrastruktur \textit{vector database} untuk aplikasi berbasis RAG. Dengan adanya perbandingan performa yang berbasis data, perusahaan dapat membangun sistem \textit{chatbot helpdesk} yang responsif dan skalabel.
-
-  \item \textbf{Manfaat Akademis}: Kontribusi pada literatur akademis dengan menyajikan data empiris dan \textit{benchmark} performa dari berbagai arsitektur \textit{vector database} dalam implementasi sistem RAG, yang masih jarang dieksplorasi secara komparatif.
-\end{enumerate}
-
 \section{Sistematika Penulisan}
 \label{sec:sistematikapenulisan}
 
