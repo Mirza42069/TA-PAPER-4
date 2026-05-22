@@ -2,7 +2,11 @@
   "permissions": {
     "allow": [
       "PowerShell(Get-Command *)",
-      "PowerShell(latexmk *)"
+      "PowerShell(latexmk *)",
+      "Bash(Get-ChildItem -Path \"C:\\\\dev\\\\TA-PAPER-4\" -Force)",
+      "Bash(Select-Object Name, PSIsContainer)",
+      "Bash(where latexmk *)",
+      "Bash(latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex)"
     ]
   }
 }
