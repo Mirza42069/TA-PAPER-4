@@ -51,7 +51,7 @@ Metrik yang digunakan pada pengujian ini terdiri dari metrik latensi dan metrik 
   \rowcolor[HTML]{C0C0C0}
   \textbf{Metrik} & \textbf{Definisi} \\
   \hline
-  Retrieval mean & Rata-rata waktu yang dibutuhkan database untuk mengambil dokumen relevan. \\
+  Retrieval mean & Rata-rata waktu retrieval per kueri, mencakup pembuatan query embedding, komunikasi ke database, similarity search, dan pengembalian dokumen. \\
   \hline
   Retrieval P95 & Nilai waktu retrieval pada persentil ke-95, digunakan untuk melihat kondisi lambat. \\
   \hline
@@ -63,7 +63,7 @@ Metrik yang digunakan pada pengujian ini terdiri dari metrik latensi dan metrik 
   \hline
   Hit@K & Persentase kueri yang berhasil mendapatkan minimal satu dokumen relevan pada K hasil teratas. \\
   \hline
-  F1 & Rata-rata harmonis dari precision dan recall pada evaluasi retrieval. \\
+  F1 & Rata-rata per-kueri dari rata-rata harmonis Precision dan Hit@K (digunakan sebagai Recall karena setiap kueri memiliki satu dokumen sumber gold). \\
   \hline
 \end{longtable}
 
@@ -525,7 +525,7 @@ Distribusi pada Tabel \ref{tb:distribusikualitasembedding} memperlihatkan bahwa 
 \section{Analisis Sensitivitas Top-K}
 \label{sec:analisistopk}
 
-Pengujian sensitivitas Top-K dilakukan untuk mengetahui dampak perubahan jumlah dokumen yang diambil terhadap waktu retrieval. Nilai Top-K yang diuji adalah 1, 2, 3, 5, 8, 10, 15, dan 20. Tabel \ref{tb:topkqwen} dan Tabel \ref{tb:topkmxbai} menampilkan hasil lengkap untuk masing-masing model embedding. Pada pengujian sensitivitas Top-K, setiap nilai Top-K dievaluasi menggunakan 10 kueri dengan 5 repetisi, sehingga subset ini lebih kecil daripada benchmark utama agar variasi parameter dapat dijalankan dalam waktu pengujian yang wajar.
+Pengujian sensitivitas Top-K dilakukan untuk mengetahui dampak perubahan jumlah dokumen yang diambil terhadap waktu retrieval. Nilai Top-K yang diuji adalah 1, 2, 3, 5, 8, 10, 15, dan 20. Tabel \ref{tb:topkqwen} dan Tabel \ref{tb:topkmxbai} menampilkan hasil lengkap untuk masing-masing model embedding. Pada pengujian sensitivitas Top-K, setiap nilai Top-K dievaluasi menggunakan 10 kueri dengan 5 repetisi, sehingga subset ini lebih kecil daripada benchmark utama agar variasi parameter dapat dijalankan dalam waktu pengujian yang wajar. Catatan: pengujian sensitivitas Top-K merupakan fase benchmark tersendiri dengan subset kueri yang lebih kecil, sehingga angka waktu retrieval pada bagian ini tidak dapat dibandingkan langsung terhadap hasil benchmark utama 100 kueri. Sebagai contoh, retrieval mean \QwenEmb{} pada benchmark utama berkisar 2054 ms (ChromaDB), sedangkan pada pengujian Top-K nilainya berkisar 70--100 ms. Perbandingan pada bagian ini difokuskan pada pola perubahan terhadap Top-K, bukan pada perbandingan absolut dengan benchmark utama.
 
 Visualisasi tren Top-K untuk dataset \QwenEmb{} dapat dilihat pada Gambar \ref{fig:bab4scalqwen} yang merupakan tangkapan layar langsung dari aplikasi benchmark, sedangkan rincian angka pada seluruh nilai Top-K disajikan pada Tabel \ref{tb:topkqwen}.
 
@@ -598,7 +598,7 @@ Pada \MxbaiEmb{}, ChromaDB tetap menjadi database tercepat pada semua nilai Top-
 \section{Analisis Indikasi Skalabilitas Corpus}
 \label{sec:analisisskalabilitascorpus}
 
-Pengujian indikasi skalabilitas corpus dilakukan dengan mengubah jumlah dokumen menjadi 5, 10, 15, dan 20. Pengujian ini tidak dimaksudkan untuk menyimpulkan skalabilitas pada skala produksi besar, tetapi untuk melihat apakah penambahan corpus pada rentang kecil hingga menengah menyebabkan perubahan waktu retrieval yang berarti. Pengujian skalabilitas corpus menggunakan 25 kueri dengan 5 repetisi pada setiap ukuran corpus (5, 10, 15, dan 20 dokumen). Subset ini berbeda dari 100 kueri pada benchmark utama, sehingga hasil bagian ini dibaca sebagai indikasi kestabilan, bukan replikasi penuh dari kondisi benchmark utama. Dengan demikian, hasil pada bagian ini dibaca sebagai pengamatan awal terhadap kestabilan retrieval, bukan sebagai hasil \textit{stress test} atau \textit{load test}.
+Pengujian indikasi skalabilitas corpus dilakukan dengan mengubah jumlah dokumen menjadi 5, 10, 15, dan 20. Pengujian ini tidak dimaksudkan untuk menyimpulkan skalabilitas pada skala produksi besar, tetapi untuk melihat apakah penambahan corpus pada rentang kecil hingga menengah menyebabkan perubahan waktu retrieval yang berarti. Pengujian skalabilitas corpus menggunakan 25 kueri dengan 5 repetisi pada setiap ukuran corpus (5, 10, 15, dan 20 dokumen). Subset ini berbeda dari 100 kueri pada benchmark utama, sehingga hasil bagian ini dibaca sebagai indikasi kestabilan, bukan replikasi penuh dari kondisi benchmark utama. Catatan: pengujian skalabilitas corpus juga merupakan fase benchmark tersendiri dengan subset kueri yang lebih kecil daripada benchmark utama, sehingga rentang nilai retrieval pada bagian ini tidak dapat dibandingkan langsung terhadap hasil benchmark utama 100 kueri. Fokus analisis pada bagian ini adalah perubahan waktu retrieval ketika jumlah dokumen pada corpus berubah, bukan magnitudo absolutnya. Dengan demikian, hasil pada bagian ini dibaca sebagai pengamatan awal terhadap kestabilan retrieval, bukan sebagai hasil \textit{stress test} atau \textit{load test}.
 
 Gambar \ref{fig:skalabilitasqwen} dan Gambar \ref{fig:skalabilitasmxbai} menampilkan perubahan waktu retrieval pada seluruh ukuran corpus yang diuji, yaitu 5, 10, 15, dan 20 dokumen, dalam bentuk grouped bar chart agar perbedaan tiap database pada setiap ukuran corpus terlihat jelas.
 
