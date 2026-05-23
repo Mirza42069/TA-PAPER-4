@@ -95,9 +95,13 @@ Dalam penelitian ini, tiga jenis arsitektur \textit{vector database} yang akan d
 
         Pinecone adalah layanan \textit{vector database} yang dikelola sepenuhnya (\textit{fully managed}) dan berjalan di \textit{cloud} \parencite{pinecone2024}. Pengguna berinteraksi dengannya melalui API tanpa perlu mengelola infrastruktur server. Arsitektur ini dirancang untuk skalabilitas tinggi dan kemudahan penggunaan, di mana proses seperti \textit{sharding} dan replikasi ditangani secara otomatis oleh penyedia layanan. Namun, pendekatan ini memperkenalkan latensi jaringan sebagai \textit{trade-off} karena data harus ditransfer melalui internet.
 
+        \vspace{2ex}
+
   \item ChromaDB (\textit{Self-Hosted/In-Memory}):
 
         ChromaDB adalah \textit{vector database open-source} yang dirancang dengan fokus pada kemudahan penggunaan bagi pengembang \parencite{chromadb2024}. ChromaDB dapat dijalankan dalam berbagai mode, termasuk mode \textit{in-memory} yang sangat cepat untuk prototipe atau skala kecil, maupun sebagai server \textit{client-server} yang di-\textit{hosting} sendiri (\textit{self-hosted}). Pendekatan ini memberikan fleksibilitas penuh kepada pengembang untuk mengelola data dan infrastrukturnya sendiri dengan \textit{overhead} minimal.
+
+        \vspace{2ex}
 
   \item PostgreSQL dengan Ekstensi pgvector (\textit{Self-Hosted} dengan Docker):
 
