@@ -283,3 +283,9 @@ TSWLatexianTemp*
 # option is specified. Footnotes are the stored in a file with suffix Notes.bib.
 # Uncomment the next line to have this generated file ignored.
 #*Notes.bib
+
+## RAG knowledge base source PDFs (excluded from the repo due to storage size)
+documents/
+
+## Local benchmark working/scratch files
+material/_*

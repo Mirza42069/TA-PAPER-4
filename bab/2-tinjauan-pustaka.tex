@@ -70,6 +70,50 @@ Beberapa istilah penting dalam proses embedding dan pencarian semantik adalah se
   \item \textit{Similarity Score}: nilai yang menunjukkan tingkat kemiripan antara query embedding dan document embedding. Semakin tinggi skor, semakin besar kemungkinan dokumen tersebut relevan terhadap kueri.
 \end{enumerate}
 
+\subsection{Ukuran Kemiripan Vektor}
+\label{subsec:ukurankemiripan}
+
+Pencarian semantik pada \textit{vector database} bergantung pada ukuran kemiripan (\textit{similarity measure}) yang menyatakan seberapa dekat dua vektor pada ruang berdimensi tinggi. Tiga ukuran yang paling umum digunakan adalah \textit{cosine similarity}, \textit{inner product} (\textit{dot product}), dan jarak Euclidean \parencite{ma2025vectordb}.
+
+\textit{Cosine similarity} mengukur kosinus sudut antara dua vektor sehingga hanya memperhatikan arah, bukan besarnya (\textit{magnitude}). Untuk dua vektor $\mathbf{a}$ dan $\mathbf{b}$ berdimensi $n$, nilainya dihitung dengan Persamaan \ref{eq:cosine}.
+\begin{equation}
+  \mathrm{sim}_{\cos}(\mathbf{a}, \mathbf{b}) = \frac{\mathbf{a} \cdot \mathbf{b}}{\|\mathbf{a}\|\,\|\mathbf{b}\|} = \frac{\sum_{i=1}^{n} a_i b_i}{\sqrt{\sum_{i=1}^{n} a_i^2}\,\sqrt{\sum_{i=1}^{n} b_i^2}}
+  \label{eq:cosine}
+\end{equation}
+Nilainya berada pada rentang $-1$ sampai $1$; nilai yang mendekati $1$ menandakan arah makna yang sangat mirip. Ukuran ini banyak dipakai pada pencarian teks karena tahan terhadap perbedaan panjang dokumen.
+
+\textit{Inner product} menjumlahkan hasil kali komponen kedua vektor seperti pada Persamaan \ref{eq:dot}. Ukuran ini memperhitungkan besar vektor, sehingga ketika seluruh vektor dinormalisasi panjangnya, hasilnya setara dengan \textit{cosine similarity}.
+\begin{equation}
+  \mathrm{sim}_{\mathrm{dot}}(\mathbf{a}, \mathbf{b}) = \mathbf{a} \cdot \mathbf{b} = \sum_{i=1}^{n} a_i b_i
+  \label{eq:dot}
+\end{equation}
+
+Jarak Euclidean mengukur jarak garis lurus antara dua titik vektor seperti pada Persamaan \ref{eq:euclidean}. Berbeda dengan dua ukuran sebelumnya, nilai yang lebih kecil justru menandakan kemiripan yang lebih tinggi.
+\begin{equation}
+  d(\mathbf{a}, \mathbf{b}) = \sqrt{\sum_{i=1}^{n} (a_i - b_i)^2}
+  \label{eq:euclidean}
+\end{equation}
+
+Pemilihan ukuran kemiripan memengaruhi struktur indeks dan hasil pencarian. Pada penelitian ini, pencarian dilakukan menggunakan ukuran kemiripan bawaan masing-masing \textit{vector database} dengan model embedding yang sama, sehingga perbandingan antar database tetap adil.
+
+\subsection{Algoritma Approximate Nearest Neighbor (ANN)}
+\label{subsec:annteori}
+
+Pencarian kemiripan dapat dilakukan secara \textit{exact} maupun \textit{approximate}. Pada pencarian \textit{exact nearest neighbor} (sering disebut \textit{flat} atau \textit{brute-force}), sistem menghitung kemiripan kueri terhadap seluruh vektor pada corpus lalu memilih yang terbaik. Pendekatan ini memberikan hasil paling akurat, tetapi biaya komputasinya tumbuh linear terhadap jumlah vektor $N$, yaitu berkompleksitas $O(N)$ per kueri, sehingga menjadi lambat ketika corpus membesar \parencite{ma2025vectordb}.
+
+\textit{Approximate Nearest Neighbor} (ANN) mengatasi keterbatasan tersebut dengan menukar sedikit akurasi (\textit{recall}) demi peningkatan kecepatan yang besar. Algoritma ANN membangun struktur indeks yang memungkinkan pencarian sub-linear, sehingga waktu pencarian tumbuh jauh lebih lambat daripada pertumbuhan corpus. Dua keluarga algoritma ANN yang banyak digunakan adalah pendekatan berbasis graf dan pendekatan berbasis klaster atau kuantisasi \parencite{ma2025vectordb}.
+
+Pendekatan berbasis graf yang paling populer adalah \textit{Hierarchical Navigable Small World} (HNSW). HNSW menyusun graf berlapis di mana setiap simpul terhubung ke tetangga terdekatnya, lalu pencarian dilakukan dengan menelusuri graf dari lapisan teratas yang renggang menuju lapisan bawah yang rapat, sehingga waktu pencarian mendekati logaritmik terhadap jumlah vektor. Pendekatan berbasis klaster seperti \textit{Inverted File} (IVF) membagi ruang vektor menjadi sejumlah klaster, kemudian membatasi pencarian hanya pada beberapa klaster yang paling relevan dengan kueri. Kedua pendekatan memiliki pertukaran antara kecepatan, kebutuhan memori, dan \textit{recall}.
+
+Konsep ini menjadi dasar penting untuk memahami perbedaan skalabilitas antar database pada Bab IV. Database yang menggunakan indeks ANN seperti HNSW diharapkan mempertahankan waktu retrieval yang relatif stabil ketika corpus membesar, sedangkan database tanpa indeks ANN khusus akan cenderung mendekati perilaku pemindaian linear yang waktunya tumbuh seiring ukuran corpus.
+
+\subsection{Strategi Chunking Dokumen}
+\label{subsec:chunkingteori}
+
+\textit{Chunking} adalah proses membagi dokumen menjadi potongan-potongan (\textit{chunk}) yang lebih kecil sebelum dikonversi menjadi vektor. Ukuran chunk memengaruhi kualitas retrieval. Chunk yang terlalu besar dapat mencampur beberapa topik sehingga vektornya menjadi kurang fokus dan konteks yang dikirim ke LLM menjadi panjang. Sebaliknya, chunk yang terlalu kecil dapat memutus konteks sehingga informasi penting terpisah pada potongan yang berbeda \parencite{li2025ragedu}.
+
+Untuk menjaga kontinuitas konteks, antar chunk biasanya diberi \textit{overlap}, yaitu sebagian teks yang sama diulang pada batas potongan. Teknik \textit{recursive chunking} membagi teks secara bertingkat mengikuti pembatas alami seperti paragraf dan kalimat agar potongan tetap utuh secara makna. Pada penelitian ini, strategi chunking dibuat seragam untuk seluruh database agar perbedaan performa tidak berasal dari perbedaan cara pemotongan dokumen.
+
 \subsection{Cara Kerja Sistem RAG}
 \label{subsec:carakerjarag}
 
@@ -77,7 +121,7 @@ Subbab ini menjelaskan bagaimana komponen-komponen yang telah diuraikan sebelumn
 
 Fase pertama adalah \textit{ingesti dokumen}. Sistem memuat dokumen sumber dalam format PDF, lalu mengekstraksi isi tekstual setiap halaman beserta metadata seperti nama dokumen dan nomor halaman. Teks hasil ekstraksi kemudian dibersihkan dari karakter dan spasi berlebih agar bentuknya konsisten. Setelah itu, dokumen dibagi menjadi \textit{chunk} berukuran lebih kecil dengan \textit{overlap} agar konteks tetap terjaga pada batas potongan. Setiap chunk dikonversi menjadi vektor menggunakan model \textit{embedding}, kemudian disimpan ke dalam \textit{vector database} bersama teks chunk dan metadata sumbernya. Fase ini menentukan kualitas dasar sistem karena chunk dan vektor yang dihasilkan menjadi basis pencarian semua kueri berikutnya.
 
-Fase kedua adalah \textit{indexing} di sisi database. Setelah vektor dimasukkan, database menyusun struktur indeks \textit{Approximate Nearest Neighbor} (ANN) untuk mempercepat pencarian kemiripan. Pinecone mengelola proses ini secara otomatis pada layanan cloud, PostgreSQL dengan pgvector membangun indeks ANN seperti IVFFlat atau HNSW pada tabel relasional yang menyimpan kolom vektor, sedangkan ChromaDB membangun indeks HNSW secara lokal pada penyimpanan persisten. Perbedaan mekanisme indeks ini menjadi salah satu penyebab perbedaan waktu \textit{retrieval} yang teramati antar database, walaupun data sumber dan model embedding yang digunakan identik.
+Fase kedua adalah \textit{indexing} di sisi database. Setelah vektor dimasukkan, sebagian besar database menyusun struktur indeks \textit{Approximate Nearest Neighbor} (ANN) untuk mempercepat pencarian kemiripan. Pinecone mengelola proses ini secara otomatis pada layanan cloud, PostgreSQL dengan pgvector membangun indeks ANN seperti IVFFlat atau HNSW pada tabel relasional yang menyimpan kolom vektor, sedangkan ChromaDB, Qdrant, dan LanceDB membangun indeks pencarian kemiripan secara lokal pada penyimpanan persisten. Sebaliknya, SQLite tidak menggunakan indeks ANN khusus sehingga pencariannya cenderung mendekati pemindaian linear seiring bertambahnya data. Perbedaan mekanisme indeks ini menjadi salah satu penyebab perbedaan waktu \textit{retrieval} dan karakteristik skalabilitas yang teramati antar database, walaupun data sumber dan model embedding yang digunakan identik.
 
 Fase ketiga adalah \textit{kueri dan pencarian semantik}. Ketika pengguna mengirim pertanyaan, sistem mengubah pertanyaan tersebut menjadi \textit{query embedding} menggunakan model yang sama dengan tahap ingesti. Konsistensi model embedding penting karena pencarian kemiripan hanya valid jika dokumen dan kueri berada pada ruang vektor yang sebanding. Database kemudian melakukan \textit{similarity search} berdasarkan ukuran kemiripan seperti \textit{cosine similarity} atau \textit{inner product}, lalu mengembalikan Top-K chunk dengan skor kemiripan tertinggi. Pada penelitian ini, Top-K utama bernilai lima, sehingga sistem selalu mengambil maksimal lima chunk teratas untuk setiap kueri.
 
@@ -88,7 +132,7 @@ Fase kelima adalah \textit{pengukuran waktu} oleh sistem benchmark. Pada setiap 
 \subsection{Arsitektur Vector Database yang Diuji}
 \label{subsec:arsitekturvectordatabase}
 
-Dalam penelitian ini, tiga jenis arsitektur \textit{vector database} yang akan dibandingkan adalah:
+Dalam penelitian ini, enam jenis arsitektur \textit{vector database} yang akan dibandingkan adalah:
 
 \begin{enumerate}[nolistsep]
   \item Pinecone (\textit{Managed Cloud Service}):
@@ -106,7 +150,44 @@ Dalam penelitian ini, tiga jenis arsitektur \textit{vector database} yang akan d
   \item PostgreSQL dengan Ekstensi pgvector (\textit{Self-Hosted} dengan Docker):
 
         Ini adalah pendekatan hibrida di mana database relasional populer, PostgreSQL, diperluas kemampuannya untuk menangani data vektor melalui ekstensi bernama pgvector \parencite{pgvector2024}. Arsitektur ini memungkinkan pengguna untuk menyimpan data terstruktur (relasional) dan data vektor dalam satu sistem yang sama. Ini menyederhanakan tumpukan teknologi (\textit{tech stack}) dan memungkinkan kueri yang menggabungkan filter metadata dan pencarian kemiripan vektor secara efisien. Penggunaan Docker mendukung penyediaan lingkungan pengujian yang konsisten dan mudah direplikasi \parencite{DockerDocs}.
+
+        \vspace{2ex}
+
+  \item Qdrant (\textit{Self-Hosted}):
+
+        Qdrant adalah \textit{vector database open-source} yang ditulis dalam bahasa Rust dan dirancang khusus untuk pencarian kemiripan vektor berperforma tinggi. Qdrant menggunakan indeks HNSW dan dapat dijalankan sebagai layanan lokal melalui kontainer, sehingga cocok untuk skenario \textit{self-hosted} yang menuntut latensi rendah dan skalabilitas pencarian yang baik.
+
+        \vspace{2ex}
+
+  \item LanceDB (\textit{Self-Hosted/Embedded}):
+
+        LanceDB adalah \textit{vector database} berbasis berkas yang bersifat \textit{embedded}, dibangun di atas format kolumnar Lance. LanceDB menyimpan data secara persisten pada penyimpanan lokal tanpa memerlukan server terpisah, sehingga ringan untuk diintegrasikan langsung ke dalam aplikasi, sambil tetap menyediakan indeks pencarian kemiripan vektor.
+
+        \vspace{2ex}
+
+  \item SQLite (\textit{Self-Hosted/Embedded}):
+
+        SQLite adalah mesin basis data \textit{embedded} yang sangat ringan dan menyimpan seluruh data pada satu berkas. Dengan dukungan penyimpanan dan pencarian vektor, SQLite dapat berfungsi sebagai \textit{vector store} sederhana untuk skenario berskala kecil atau pengguna tunggal. Karena dirancang untuk akses berbasis berkas, kemampuannya menangani akses tulis-baca paralel terbatas, sehingga performanya pada beban konkuren menjadi salah satu aspek yang menarik untuk diuji.
 \end{enumerate}
+
+\subsection{Model Deployment Vector Database}
+\label{subsec:modeldeployment}
+
+Selain perbedaan algoritma indeks, \textit{vector database} juga berbeda pada model \textit{deployment}-nya, yaitu cara database dijalankan dan diakses. Model \textit{deployment} ini berpengaruh langsung terhadap latensi, kemampuan menangani beban paralel, dan kebutuhan pengelolaan \parencite{ma2025vectordb}. Tiga model \textit{deployment} yang relevan pada penelitian ini adalah sebagai berikut.
+
+\begin{enumerate}[nolistsep]
+  \item \textit{Embedded}: database berjalan di dalam proses aplikasi dan menyimpan data pada berkas lokal tanpa server terpisah, seperti SQLite dan LanceDB. Model ini paling sederhana disiapkan dan bebas latensi jaringan, tetapi kemampuannya menangani akses paralel umumnya terbatas.
+
+        \vspace{1ex}
+
+  \item \textit{Self-hosted server}: database berjalan sebagai layanan tersendiri pada lingkungan lokal atau kontainer, seperti ChromaDB, Qdrant, dan PostgreSQL+pgvector. Model ini memberikan kontrol penuh dan mampu melayani banyak permintaan sekaligus, dengan konsekuensi kebutuhan pengelolaan infrastruktur.
+
+        \vspace{1ex}
+
+  \item \textit{Managed cloud service}: database dikelola sepenuhnya oleh penyedia dan diakses melalui API, seperti Pinecone. Model ini menghilangkan beban operasional dan menawarkan skalabilitas, tetapi memperkenalkan latensi jaringan serta ketergantungan pada layanan pihak ketiga.
+\end{enumerate}
+
+Pemahaman ketiga model \textit{deployment} ini penting karena perbedaan latensi yang teramati pada Bab IV tidak hanya berasal dari algoritma indeks, tetapi juga dari cara database diakses, khususnya tambahan latensi jaringan pada model \textit{managed cloud}.
 
 \subsection{Large Language Models (LLM)}
 \label{subsec:llm}
@@ -120,10 +201,10 @@ Untuk mengatasi keterbatasan ini, RAG mengintegrasikan mekanisme \textit{retriev
 
 Gemma adalah keluarga model bahasa terbuka yang dirancang untuk menjalankan tugas pemahaman dan generasi bahasa dengan kebutuhan komputasi yang relatif lebih ringan dibandingkan model berukuran sangat besar. Dalam penelitian ini, model gemma4:e4b digunakan sebagai LLM yang menghasilkan jawaban akhir pada pipeline RAG. Pemilihan satu model LLM yang sama pada seluruh skenario penting agar perbedaan performa yang diamati lebih dapat dikaitkan dengan database dan model embedding, bukan perubahan kemampuan generasi model bahasa.
 
-\subsection{Model Embedding yang Diuji}
+\subsection{Model Embedding yang Digunakan}
 \label{subsec:modelembeddingdiuji}
 
-Penelitian ini membandingkan dua model embedding, yaitu \textit{qwen3-embedding:8b} dan \textit{mxbai-embed-large}. Model embedding berfungsi mengubah dokumen dan kueri menjadi representasi vektor dalam ruang semantik yang sama. Perbedaan karakteristik model embedding dapat mempengaruhi dua aspek utama sistem RAG, yaitu waktu pembuatan dan pencarian embedding serta kualitas dokumen yang ditemukan. Oleh karena itu, kedua model diuji pada database yang sama agar pengaruh pemilihan embedding dapat dipisahkan dari pengaruh pemilihan database.
+Penelitian ini menggunakan model embedding \textit{qwen3-embedding:8b} \parencite{qwen2024}. Model embedding berfungsi mengubah dokumen dan kueri menjadi representasi vektor dalam ruang semantik yang sama. Model embedding ditahan tetap pada seluruh pengujian agar pengaruh pemilihan \textit{vector database} dapat diisolasi sebagai satu-satunya variabel bebas yang berubah. Konsistensi model embedding penting karena pencarian kemiripan hanya valid jika dokumen dan kueri berada pada ruang vektor yang sebanding.
 
 \subsection{Framework LangChain}
 \label{subsec:langchain}
@@ -138,7 +219,7 @@ Ollama adalah platform perangkat lunak yang dirancang untuk menyederhanakan pros
 \subsection{Metrik Evaluasi Performa}
 \label{subsec:metrikevaluasi}
 
-Untuk membandingkan performa ketiga arsitektur \textit{vector database}, penelitian ini menggunakan kelompok metrik yang dirancang untuk mengukur kecepatan sistem, kualitas pencarian dokumen, dan stabilitas performa pada variasi parameter pengujian. Metrik dibagi menjadi empat kelompok yang saling melengkapi sehingga hasil pengujian dapat dibaca dari sudut pandang latensi, statistik distribusi, kualitas retrieval, dan kestabilan pada perubahan parameter.
+Untuk membandingkan performa keenam arsitektur \textit{vector database}, penelitian ini menggunakan kelompok metrik yang dirancang untuk mengukur kecepatan sistem, kualitas pencarian dokumen dan jawaban, serta stabilitas performa pada variasi parameter pengujian dan beban pengguna. Metrik dibagi menjadi empat kelompok yang saling melengkapi sehingga hasil pengujian dapat dibaca dari sudut pandang latensi, statistik distribusi, kualitas berbasis DeepEval, dan indikasi skalabilitas terhadap Top-K, ukuran corpus, serta jumlah pengguna konkuren.
 
 \subsection{Metrik Latensi}
 \label{subsec:metriklatensi}
@@ -150,15 +231,24 @@ Metrik latensi mengukur kecepatan sistem dalam merespons kueri pengguna. \textit
 
 Hasil pengukuran latensi dirangkum menggunakan beberapa statistik agar interpretasinya tidak hanya bergantung pada satu nilai. \textit{Mean} adalah nilai rata-rata dari seluruh hasil pengukuran. Metrik ini berguna untuk melihat performa umum, tetapi dapat dipengaruhi oleh nilai ekstrem atau \textit{outlier}. \textit{Median} adalah nilai tengah dari seluruh hasil pengukuran setelah data diurutkan. Median digunakan untuk membaca pengalaman pengguna yang lebih umum karena lebih tahan terhadap \textit{outlier} dibandingkan mean. \textit{P95} adalah nilai persentil ke-95, yaitu batas waktu ketika 95\% pengukuran berada di bawah nilai tersebut. P95 digunakan untuk melihat kondisi lambat atau \textit{tail latency} yang tetap penting pada sistem interaktif seperti chatbot.
 
-\subsection{Metrik Kualitas Retrieval}
+\subsection{Metrik Kualitas berbasis DeepEval}
 \label{subsec:metrikkualitasretrieval}
 
-Metrik kualitas retrieval menilai apakah dokumen yang diambil benar-benar relevan dengan kueri. Pada penelitian ini, setiap kueri benchmark berasal dari satu dokumen sumber yang menjadi gold reference, sehingga relevansi diukur pada level dokumen sumber tersebut. \textit{Precision} adalah proporsi dokumen hasil retrieval yang relevan pada Top-K. Jika sistem mengambil lima dokumen dan tiga di antaranya berasal dari dokumen sumber gold, maka precision bernilai 3/5 atau 60\%. \textit{Hit@K} adalah indikator biner per kueri yang bernilai 1 jika minimal satu dokumen sumber gold ditemukan pada Top-K, dan 0 jika tidak. Karena setiap kueri hanya memiliki satu dokumen sumber gold, \textit{Recall} pada penelitian ini setara secara operasional dengan Hit@K, sehingga keduanya digunakan secara bergantian. \textit{F1 Score} dihitung per kueri sebagai rata-rata harmonis antara Precision dan Hit@K (sebagai Recall), kemudian dirata-rata pada seluruh kueri. Pendekatan ini berbeda dengan definisi tekstual Recall pada literatur umum, dan dipilih agar metrik konsisten dengan struktur dataset yang memiliki satu dokumen sumber gold per kueri.
+Metrik kualitas pada penelitian ini menggunakan kerangka DeepEval, yaitu pustaka evaluasi sistem berbasis LLM yang menilai kualitas konteks hasil retrieval dan kualitas jawaban akhir dengan bantuan model bahasa sebagai \textit{judge}. Lima metrik digunakan, masing-masing pada rentang nilai 0 sampai 1. \textit{Answer relevancy} menilai seberapa relevan jawaban akhir terhadap pertanyaan pengguna. \textit{Faithfulness} menilai kesesuaian jawaban terhadap konteks yang diberikan, sehingga berfungsi sebagai indikator potensi \textit{hallucination}. \textit{Contextual relevancy} menilai proporsi konteks hasil retrieval yang benar-benar relevan dengan pertanyaan. \textit{Contextual precision} menilai apakah konteks relevan menempati peringkat teratas pada hasil retrieval. \textit{Contextual recall} menilai apakah konteks yang dibutuhkan untuk menjawab berhasil ditemukan pada hasil retrieval. Ketiga metrik kontekstual terakhir berfokus pada kualitas retrieval, sedangkan answer relevancy dan faithfulness berfokus pada kualitas jawaban akhir.
+
+\subsection{Konsep Skalabilitas dan Performa Sistem}
+\label{subsec:konsepskalabilitas}
+
+Performa sistem RAG dapat dilihat dari dua sudut pandang utama, yaitu latensi dan \textit{throughput}. Latensi adalah waktu yang dibutuhkan untuk menyelesaikan satu permintaan, sedangkan \textit{throughput} adalah jumlah permintaan yang dapat diselesaikan per satuan waktu. Pada sistem interaktif seperti \textit{chatbot}, kedua aspek ini penting karena pengguna menuntut respons cepat sekaligus sistem harus mampu melayani banyak pengguna pada waktu yang bersamaan.
+
+Skalabilitas adalah kemampuan sistem mempertahankan performa ketika beban meningkat, baik karena bertambahnya ukuran data (corpus) maupun bertambahnya jumlah pengguna konkuren. Ketika jumlah pengguna konkuren bertambah, sistem yang skalabel akan menaikkan \textit{throughput} tanpa membuat latensi melonjak tajam. Sebaliknya, sistem yang mencapai titik jenuh akan menunjukkan latensi yang meningkat drastis dan \textit{throughput} yang justru menurun.
+
+Selain nilai rata-rata, distribusi latensi perlu diperhatikan melalui \textit{tail latency}, yaitu kondisi lambat yang dialami sebagian kecil permintaan. \textit{Tail latency} biasanya dinyatakan dengan persentil seperti P95 dan P99, yaitu batas waktu ketika 95\% atau 99\% permintaan berada di bawahnya. Metrik persentil penting karena pengalaman pengguna juga ditentukan oleh kasus terburuk, bukan hanya rata-rata. \textit{Error rate}, yaitu proporsi permintaan yang gagal dilayani, melengkapi gambaran skalabilitas pada kondisi beban tinggi.
 
 \subsection{Indikasi Skalabilitas}
 \label{subsec:indikasiskalabilitas}
 
-Skalabilitas pada penelitian ini didefinisikan sebagai kemampuan sistem untuk mempertahankan performa yang konsisten ketika parameter pencarian atau ukuran corpus berubah. Dalam pengujian, skalabilitas dibaca sebagai indikasi berdasarkan variasi Top-K dan jumlah dokumen pada corpus, bukan sebagai pengujian beban pengguna paralel. Pendekatan ini memungkinkan analisis kestabilan retrieval pada rentang pengujian terbatas tanpa membutuhkan infrastruktur \textit{load testing} berskala produksi.
+Skalabilitas pada penelitian ini didefinisikan sebagai kemampuan sistem untuk mempertahankan performa yang konsisten ketika parameter pencarian, ukuran corpus, atau jumlah pengguna konkuren berubah. Dalam pengujian, skalabilitas dibaca sebagai indikasi berdasarkan variasi Top-K, jumlah dokumen pada corpus, dan jumlah pengguna konkuren yang diukur melalui \textit{throughput} dan \textit{error rate}. Pendekatan ini memungkinkan analisis kestabilan retrieval pada rentang pengujian terbatas tanpa membutuhkan infrastruktur \textit{load testing} berskala produksi penuh.
 
 \fussy
 \endgroup

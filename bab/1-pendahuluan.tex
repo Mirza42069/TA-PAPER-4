@@ -13,7 +13,7 @@ Kinerja sistem RAG sangat bergantung pada efisiensi proses retrieval (pengambila
 
 Pemilihan arsitektur \textit{vector database} bukanlah keputusan sepele, karena ia merupakan faktor krusial yang secara langsung memengaruhi dua aspek vital dari sistem: kecepatan respons dan skalabilitas \parencite{ma2025vectordb}. Database yang tidak sesuai dapat menyebabkan latensi yang tinggi saat melayani kueri, serta kesulitan menangani peningkatan volume data dan jumlah pengguna secara bersamaan. Penelitian terkini menunjukkan bahwa berbagai teknik organisasi data dalam \textit{vector database}, seperti pendekatan partisi ganda yang diusulkan M-RAG \parencite{wang2024mrag}, dapat meningkatkan fokus pada memori penting dan mengurangi \textit{noise} dalam proses \textit{retrieval}. Fenomena ini menjadi sangat kritis dalam skenario \textit{chatbot helpdesk} yang menuntut respons cepat dan kemampuan untuk melayani banyak pengguna secara simultan. Oleh karena itu, penelitian untuk membandingkan pengaruh berbagai arsitektur \textit{vector database} terhadap performa sistem RAG menjadi sangat relevan dan diperlukan.
 
-Walaupun penelitian mengenai RAG dan \textit{vector database} terus berkembang, kajian komparatif yang menguji beberapa arsitektur database pada satu pipeline RAG yang sama masih diperlukan. Banyak pembahasan berfokus pada peningkatan kualitas retrieval atau kemampuan LLM, sedangkan pengaruh pilihan infrastruktur database terhadap latensi retrieval, variasi Top-K, dan perubahan ukuran corpus belum selalu dijelaskan secara empiris dalam konteks helpdesk. Penelitian ini mengisi celah tersebut dengan membandingkan Pinecone, ChromaDB, dan PostgreSQL+pgvector pada konfigurasi dokumen, model, kueri, dan perangkat keras yang dikendalikan.
+Walaupun penelitian mengenai RAG dan \textit{vector database} terus berkembang, kajian komparatif yang menguji beberapa arsitektur database pada satu pipeline RAG yang sama masih diperlukan. Banyak pembahasan berfokus pada peningkatan kualitas retrieval atau kemampuan LLM, sedangkan pengaruh pilihan infrastruktur database terhadap latensi retrieval, variasi Top-K, perubahan ukuran corpus, dan beban pengguna konkuren belum selalu dijelaskan secara empiris dalam konteks helpdesk. Penelitian ini mengisi celah tersebut dengan membandingkan enam \textit{vector database}, yaitu ChromaDB, Qdrant, LanceDB, PostgreSQL+pgvector, SQLite, dan Pinecone, pada konfigurasi dokumen, model, kueri, dan perangkat keras yang dikendalikan.
 
 \section{Permasalahan}
 \label{sec:permasalahan}
@@ -21,9 +21,9 @@ Walaupun penelitian mengenai RAG dan \textit{vector database} terus berkembang, 
 Pada arsitektur RAG, pemilihan \textit{vector database} menjadi salah satu fondasi yang menentukan performa sistem secara keseluruhan. Perbedaan fundamental dalam arsitektur seperti cara data disimpan, diindeks, dan diakses akan berdampak langsung pada kecepatan dan kemampuan sistem untuk berkembang. Berdasarkan hal tersebut, rumusan masalah penelitian ini adalah:
 
 \begin{enumerate}[nolistsep]
-  \item Bagaimana pengaruh perbedaan arsitektur \textit{vector database} (Pinecone, ChromaDB, dan PostgreSQL+pgvector) terhadap kecepatan respons (\textit{query latency}) pada sistem \textit{chatbot helpdesk} berbasis RAG?
+  \item Bagaimana pengaruh perbedaan arsitektur \textit{vector database} (ChromaDB, Qdrant, LanceDB, PostgreSQL+pgvector, SQLite, dan Pinecone) terhadap kecepatan respons (\textit{query latency}) pada sistem \textit{chatbot helpdesk} berbasis RAG?
 
-  \item Bagaimana indikasi skalabilitas dari masing-masing arsitektur \textit{vector database} ketika dihadapkan pada variasi nilai Top-K dan ukuran corpus yang diproses?
+  \item Bagaimana indikasi skalabilitas dari masing-masing arsitektur \textit{vector database} ketika dihadapkan pada variasi nilai Top-K, ukuran corpus, dan jumlah pengguna konkuren?
 
   \item Apa saja \textit{trade-off} (pertukaran) antara performa, kompleksitas implementasi, dan karakteristik dari setiap jenis arsitektur \textit{vector database} dalam konteks aplikasi \textit{helpdesk}?
 \end{enumerate}
@@ -31,7 +31,9 @@ Pada arsitektur RAG, pemilihan \textit{vector database} menjadi salah satu fonda
 \section{Tujuan}
 \label{sec:Tujuan}
 
-Penelitian ini bertujuan untuk melakukan komparasi dan analisis kuantitatif terhadap tiga arsitektur \textit{vector database} (Pinecone, ChromaDB, dan PostgreSQL+pgvector) guna mengevaluasi pengaruhnya terhadap performa sistem RAG dalam skenario \textit{helpdesk}. Penelitian akan menganalisis dan mengukur kecepatan respons sistem, mengevaluasi indikasi skalabilitas berdasarkan variasi Top-K dan ukuran corpus, serta merumuskan rekomendasi berbasis data untuk menentukan arsitektur \textit{vector database} yang paling sesuai dengan kebutuhan implementasi.
+Penelitian ini bertujuan untuk melakukan komparasi dan analisis kuantitatif terhadap enam arsitektur \textit{vector database} (ChromaDB, Qdrant, LanceDB, PostgreSQL+pgvector, SQLite, dan Pinecone) guna mengevaluasi pengaruhnya terhadap performa sistem RAG dalam skenario \textit{helpdesk}. Penelitian akan menganalisis dan mengukur kecepatan respons sistem, mengevaluasi indikasi skalabilitas berdasarkan variasi Top-K, ukuran corpus, dan jumlah pengguna konkuren, serta merumuskan rekomendasi berbasis data untuk menentukan arsitektur \textit{vector database} yang paling sesuai dengan kebutuhan implementasi.
+
+Penelitian ini ditujukan untuk mendukung pengembangan \textit{chatbot} RAG di lingkungan kampus ITS yang melayani pertanyaan berbasis dokumen panduan dan dokumen operasional kampus. Hasil dari penelitian ini akan menjadi rekomendasi teknis untuk membangun arsitektur chatbot yang cepat, handal, dan efisien.
 
 \section{Batasan Masalah}
 \label{sec:batasanmasalah}
@@ -39,17 +41,17 @@ Penelitian ini bertujuan untuk melakukan komparasi dan analisis kuantitatif terh
 Penelitian ini memiliki batasan-batasan sebagai berikut:
 
 \begin{enumerate}[nolistsep]
-  \item Arsitektur \textit{vector database} yang dibandingkan terbatas pada tiga jenis: Pinecone (\textit{managed cloud}), ChromaDB (\textit{self-hosted}), dan PostgreSQL+pgvector (\textit{self-hosted} dengan Docker).
+  \item Arsitektur \textit{vector database} yang dibandingkan terbatas pada enam jenis: ChromaDB, Qdrant, LanceDB, dan SQLite (\textit{self-hosted}), PostgreSQL+pgvector (\textit{self-hosted} dengan Docker), serta Pinecone (\textit{managed cloud}).
 
-  \item Sumber data menggunakan 20 dokumen panduan dan dokumen operasional sebagai \textit{knowledge base}.
+  \item Sumber data menggunakan 100 dokumen panduan dan dokumen operasional ITS sebagai \textit{knowledge base}, dengan corpus penuh sebesar 17.480 \textit{chunk}, dan 100 kueri benchmark disusun dari 20 dokumen sumber di antaranya.
 
   \item Evaluasi menggunakan 100 kueri unik pada daftar benchmark.
 
-  \item Metrik evaluasi difokuskan pada \textit{retrieval time}, \textit{LLM generation time}, \textit{total response time}, precision, Hit@K, dan F1.
+  \item Metrik evaluasi difokuskan pada \textit{retrieval time}, \textit{LLM generation time}, \textit{total response time}, \textit{throughput}, \textit{error rate}, serta metrik kualitas DeepEval (answer relevancy, faithfulness, contextual relevancy, contextual precision, dan contextual recall).
 
   \item Penelitian menggunakan model \textit{pre-trained} tanpa \textit{fine-tuning}, dengan teknik \textit{chunking} yang diseragamkan untuk semua pengujian.
 
-  \item Pengujian skalabilitas dibatasi pada variasi Top-K dan ukuran \textit{corpus}, sehingga belum mencakup pengujian pengguna paralel atau beban produksi besar.
+  \item Pengujian skalabilitas dibatasi pada variasi Top-K, ukuran \textit{corpus} hingga 15.631 \textit{chunk}, dan jumlah pengguna konkuren hingga 5 pengguna, sehingga belum mencakup beban produksi berskala besar.
 \end{enumerate}
 
 \section{Sistematika Penulisan}

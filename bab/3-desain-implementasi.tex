@@ -4,35 +4,34 @@
 \begingroup
 \sloppy
 \newcommand{\QwenEmb}{\textit{qwen3-\allowbreak embedding:\allowbreak 8b}}
-\newcommand{\MxbaiEmb}{\textit{mxbai-\allowbreak embed-\allowbreak large}}
 \newcommand{\PgVec}{PostgreSQL+\allowbreak pgvector}
 \setlength{\tabcolsep}{4pt}
 
-Bab ini menjelaskan desain dan implementasi sistem yang digunakan untuk membandingkan performa tiga \textit{vector database}, yaitu Pinecone, \PgVec{}, dan ChromaDB, pada sistem \textit{chatbot helpdesk} berbasis \textit{Retrieval-Augmented Generation} (RAG). Pembahasan mencakup metode penelitian, rancangan arsitektur, bahan dan peralatan, alur pelaksanaan, rancangan dataset, implementasi pipeline RAG, serta rancangan benchmark yang digunakan untuk menghasilkan data pada Bab IV.
+Bab ini menjelaskan desain dan implementasi sistem yang digunakan untuk membandingkan performa enam \textit{vector database}, yaitu ChromaDB, Qdrant, LanceDB, \PgVec{}, SQLite, dan Pinecone, pada sistem \textit{chatbot helpdesk} berbasis \textit{Retrieval-Augmented Generation} (RAG). Pembahasan mencakup metode penelitian, rancangan arsitektur, bahan dan peralatan, alur pelaksanaan, rancangan dataset, implementasi pipeline RAG, serta rancangan benchmark yang digunakan untuk menghasilkan data pada Bab IV.
 
-Fokus utama desain adalah memastikan bahwa perbandingan antar database dilakukan secara adil. Oleh karena itu, seluruh komponen selain \textit{vector database} dibuat seidentik mungkin, meliputi dokumen sumber, proses ekstraksi teks, proses \textit{chunking}, model LLM, parameter pengujian, jumlah kueri, jumlah repetisi, dan mekanisme pencatatan waktu. Dengan desain tersebut, perbedaan performa yang muncul dapat dikaitkan terutama dengan karakteristik database dan model \textit{embedding} yang diuji.
+Fokus utama desain adalah memastikan bahwa perbandingan antar database dilakukan secara adil. Oleh karena itu, seluruh komponen selain \textit{vector database} dibuat seidentik mungkin, meliputi dokumen sumber, proses ekstraksi teks, proses \textit{chunking}, model \textit{embedding}, model LLM, parameter pengujian, jumlah kueri, jumlah repetisi, dan mekanisme pencatatan waktu. Dengan desain tersebut, perbedaan performa yang muncul dapat dikaitkan terutama dengan karakteristik database yang diuji sebagai satu-satunya variabel bebas.
 
 \section{Metode yang Digunakan}
 \label{sec:metodeyangdigunakan}
 
-Penelitian ini menggunakan metode eksperimental komparatif untuk mengevaluasi performa tiga \textit{vector database} dalam konteks sistem \textit{chatbot helpdesk} berbasis RAG. Pendekatan eksperimental dipilih karena memungkinkan pengukuran objektif dan kuantitatif terhadap metrik kinerja yang menjadi fokus penelitian, khususnya kecepatan \textit{retrieval}, waktu respons total, dan indikasi skalabilitas pada variasi ukuran corpus serta variasi nilai Top-K.
+Penelitian ini menggunakan metode eksperimental komparatif untuk mengevaluasi performa enam \textit{vector database} dalam konteks sistem \textit{chatbot helpdesk} berbasis RAG. Pendekatan eksperimental dipilih karena memungkinkan pengukuran objektif dan kuantitatif terhadap metrik kinerja yang menjadi fokus penelitian, khususnya kecepatan \textit{retrieval}, waktu respons total, dan indikasi skalabilitas pada variasi ukuran corpus, variasi nilai Top-K, serta jumlah pengguna konkuren.
 
 Metode RAG yang digunakan dalam penelitian ini merupakan pendekatan yang meningkatkan kinerja \textit{Large Language Models} (LLM) dengan mengintegrasikan mekanisme \textit{retrieval} dokumen relevan sebelum proses generasi jawaban \parencite{lewis2020rag}. Berbeda dengan pendekatan tradisional yang hanya mengandalkan pengetahuan yang tersimpan dalam parameter model, RAG secara dinamis mengambil konteks dari \textit{knowledge base} eksternal untuk menghasilkan respons yang lebih relevan dan lebih dapat diverifikasi. Dalam implementasinya, dokumen-dokumen sumber disimpan dalam bentuk representasi vektor di dalam \textit{vector database}, kemudian diambil kembali berdasarkan kemiripan semantik dengan pertanyaan pengguna.
 
-Pemilihan \textit{vector database} yang tepat menjadi krusial karena berpengaruh terhadap dua metrik utama, yaitu kecepatan respons sistem dalam menjawab pertanyaan pengguna dan kemampuan sistem mempertahankan performa ketika jumlah data atau parameter pencarian berubah. Setiap \textit{vector database} memiliki karakteristik arsitektur yang berbeda. Pinecone merepresentasikan layanan \textit{cloud-managed} \parencite{pinecone2024}, \PgVec{} merepresentasikan ekstensi database relasional \parencite{pgvector2024}, sedangkan ChromaDB merepresentasikan \textit{native vector database} yang ringan dan dapat dijalankan secara lokal \parencite{chromadb2024}. Perbedaan arsitektur ini berpotensi menghasilkan perbedaan performa yang signifikan dalam skenario penggunaan nyata.
+Pemilihan \textit{vector database} yang tepat menjadi krusial karena berpengaruh terhadap dua metrik utama, yaitu kecepatan respons sistem dalam menjawab pertanyaan pengguna dan kemampuan sistem mempertahankan performa ketika jumlah data atau parameter pencarian berubah. Setiap \textit{vector database} memiliki karakteristik arsitektur yang berbeda. Pinecone merepresentasikan layanan \textit{cloud-managed} \parencite{pinecone2024}, \PgVec{} merepresentasikan ekstensi database relasional \parencite{pgvector2024}, ChromaDB, Qdrant, dan LanceDB merepresentasikan \textit{native vector database} berbasis indeks ANN yang dapat dijalankan secara lokal \parencite{chromadb2024}, sedangkan SQLite merepresentasikan database \textit{embedded} berbasis berkas yang ringan. Perbedaan arsitektur ini berpotensi menghasilkan perbedaan performa yang signifikan dalam skenario penggunaan nyata.
 
 \subsection{Desain Penelitian}
 \label{subsec:desainpenelitian}
 
 Penelitian ini mengadopsi desain eksperimental dengan pendekatan sistematis untuk menjaga validitas dan reliabilitas hasil pengukuran. Desain penelitian disusun agar setiap database diuji pada kondisi yang sama, sehingga hasil akhirnya dapat dibandingkan secara langsung.
 
-Pertama, dilakukan perancangan arsitektur sistem dengan membangun tiga \textit{instance} sistem chatbot RAG yang identik, dengan perbedaan hanya pada jenis \textit{vector database} yang digunakan. Hal ini bertujuan memastikan bahwa perbedaan performa yang teramati benar-benar disebabkan oleh karakteristik database yang diuji, bukan oleh faktor eksternal lain. Ketiga sistem menggunakan model LLM yang sama, yaitu gemma4:e4b, kemudian dievaluasi pada dua skenario model \textit{embedding}, yaitu \QwenEmb{} dan \MxbaiEmb{}, dengan konfigurasi parameter pengujian yang sama.
+Pertama, dilakukan perancangan arsitektur sistem dengan membangun enam \textit{instance} sistem chatbot RAG yang identik, dengan perbedaan hanya pada jenis \textit{vector database} yang digunakan. Hal ini bertujuan memastikan bahwa perbedaan performa yang teramati benar-benar disebabkan oleh karakteristik database yang diuji, bukan oleh faktor eksternal lain. Keenam sistem menggunakan model LLM yang sama, yaitu gemma4:e4b, dan model \textit{embedding} yang sama, yaitu \QwenEmb{}, dengan konfigurasi parameter pengujian yang sama.
 
-Kedua, dilakukan standardisasi dataset dengan menggunakan dokumen \textit{guidebook} ITS yang sama untuk diingest ke dalam ketiga \textit{vector database}. Proses \textit{chunking} dan \textit{embedding} dilakukan dengan parameter yang konsisten untuk memastikan representasi vektor yang dihasilkan sebanding antar database.
+Kedua, dilakukan standardisasi dataset dengan menggunakan dokumen \textit{guidebook} ITS yang sama untuk diingest ke dalam keenam \textit{vector database}. Proses \textit{chunking} dan \textit{embedding} dilakukan dengan parameter yang konsisten untuk memastikan representasi vektor yang dihasilkan sebanding antar database.
 
 Ketiga, dilakukan perancangan skenario pengujian dengan menyiapkan serangkaian kueri yang mencakup berbagai jenis pertanyaan yang mungkin diajukan pengguna helpdesk. Kueri ini diacak menggunakan \textit{seed} tetap, yaitu 42, untuk menjamin reprodusibilitas hasil benchmark.
 
-Keempat, dilakukan pengukuran performa dengan mengeksekusi kueri pengujian terhadap ketiga sistem secara bergantian dan mencatat metrik waktu dengan presisi milidetik. Setiap skenario utama dijalankan menggunakan 100 kueri dan 5 repetisi, sehingga setiap kombinasi database dan model \textit{embedding} menghasilkan 500 baris data pengukuran.
+Keempat, dilakukan pengukuran performa dengan mengeksekusi kueri pengujian terhadap keenam sistem secara bergantian dan mencatat metrik waktu dengan presisi milidetik. Setiap skenario utama dijalankan menggunakan 100 kueri dan 5 repetisi, sehingga setiap kombinasi database dan model \textit{embedding} menghasilkan 500 baris data pengukuran.
 
 \begin{longtable}{|p{0.20\textwidth}|p{0.70\textwidth}|}
   \caption{Prinsip desain eksperimen}
@@ -47,7 +46,7 @@ Keempat, dilakukan pengukuran performa dengan mengeksekusi kueri pengujian terha
   \hline
   Pengukuran kuantitatif & Sistem mencatat \textit{retrieval time}, \textit{LLM generation time}, dan \textit{total response time} dalam satuan milidetik. \\
   \hline
-  Perbandingan lintas model & Pengujian dilakukan pada dua model embedding untuk melihat apakah performa lebih dipengaruhi oleh database atau oleh model embedding. \\
+  Isolasi model embedding & Model embedding ditahan tetap pada \QwenEmb{} agar perbedaan performa yang teramati berasal dari karakteristik database. \\
   \hline
   Evaluasi stabilitas & Setiap kombinasi dijalankan lima kali agar variasi antar repetisi dapat diamati dan tidak hanya bergantung pada satu kali pengukuran. \\
   \hline
@@ -56,11 +55,11 @@ Keempat, dilakukan pengukuran performa dengan mengeksekusi kueri pengujian terha
 \subsection{Variabel Penelitian}
 \label{subsec:variabelpenelitian}
 
-Variabel bebas dalam penelitian ini adalah jenis \textit{vector database} dan model \textit{embedding}. Jenis \textit{vector database} terdiri dari Pinecone, \PgVec{}, dan ChromaDB. Model \textit{embedding} terdiri dari \QwenEmb{} dan \MxbaiEmb{}. Kedua variabel ini dipilih karena secara langsung mempengaruhi proses pencarian semantik pada sistem RAG.
+Variabel bebas dalam penelitian ini adalah jenis \textit{vector database}, yaitu ChromaDB, Qdrant, LanceDB, \PgVec{}, SQLite, dan Pinecone. Variabel ini dipilih karena secara langsung mempengaruhi proses pencarian semantik pada sistem RAG. Model \textit{embedding} tidak dijadikan variabel bebas, melainkan ditahan tetap pada \QwenEmb{} agar pengaruh database dapat diisolasi.
 
-Variabel terikat adalah metrik performa sistem. Metrik tersebut mencakup rata-rata waktu \textit{retrieval}, P95 waktu \textit{retrieval}, rata-rata waktu respons total, median waktu respons total, P95 waktu respons total, precision, Hit@K, dan F1. Metrik latensi digunakan untuk menilai kecepatan sistem, sedangkan metrik kualitas digunakan untuk menilai kemampuan sistem menemukan dokumen yang relevan.
+Variabel terikat adalah metrik performa sistem. Metrik tersebut mencakup rata-rata waktu \textit{retrieval}, P95 waktu \textit{retrieval}, rata-rata waktu respons total, median waktu respons total, P95 waktu respons total, \textit{throughput} dan \textit{error rate} pada beban konkuren, serta metrik kualitas DeepEval (answer relevancy, faithfulness, contextual relevancy, contextual precision, dan contextual recall). Metrik latensi dan skalabilitas digunakan untuk menilai kecepatan dan kestabilan sistem, sedangkan metrik kualitas digunakan untuk menilai kualitas konteks dan jawaban yang dihasilkan.
 
-Variabel kontrol adalah komponen yang dibuat sama pada seluruh skenario. Variabel ini meliputi dokumen sumber, proses preprocessing, nilai Top-K utama, jumlah kueri, jumlah repetisi, model LLM, konfigurasi runtime lokal, dan perangkat keras pengujian. Pengendalian variabel ini penting karena sistem RAG terdiri dari banyak komponen yang saling mempengaruhi.
+Variabel kontrol adalah komponen yang dibuat sama pada seluruh skenario. Variabel ini meliputi dokumen sumber, proses preprocessing, model \textit{embedding} (\QwenEmb{}), nilai Top-K utama, jumlah kueri, jumlah repetisi, model LLM, konfigurasi runtime lokal, dan perangkat keras pengujian. Pengendalian variabel ini penting karena sistem RAG terdiri dari banyak komponen yang saling mempengaruhi.
 
 \begin{longtable}{|p{0.22\textwidth}|p{0.24\textwidth}|p{0.44\textwidth}|}
   \caption{Variabel penelitian}
@@ -69,15 +68,17 @@ Variabel kontrol adalah komponen yang dibuat sama pada seluruh skenario. Variabe
   \rowcolor[HTML]{C0C0C0}
   \textbf{Jenis Variabel} & \textbf{Komponen} & \textbf{Keterangan} \\
   \hline
-  Variabel bebas & Vector database & Pinecone, \PgVec{}, dan ChromaDB. \\
+  Variabel bebas & Vector database & ChromaDB, Qdrant, LanceDB, \PgVec{}, SQLite, dan Pinecone. \\
   \hline
-  Variabel bebas & Model embedding & \QwenEmb{} dan \MxbaiEmb{}. \\
+  Variabel kontrol & Model embedding & \QwenEmb{}, ditahan tetap pada seluruh pengujian. \\
   \hline
   Variabel terikat & Latensi retrieval & Waktu pencarian dokumen relevan dari database. \\
   \hline
   Variabel terikat & Latensi total & Waktu dari kueri diterima sampai jawaban selesai dihasilkan. \\
   \hline
-  Variabel terikat & Kualitas retrieval & Precision, Hit@K, dan F1 pada kueri yang memiliki jawaban. \\
+  Variabel terikat & Skalabilitas & \textit{Throughput} dan \textit{error rate} pada beban pengguna konkuren. \\
+  \hline
+  Variabel terikat & Kualitas & Metrik DeepEval: answer relevancy, faithfulness, contextual relevancy, contextual precision, dan contextual recall. \\
   \hline
   Variabel kontrol & Pipeline RAG & Proses ekstraksi, chunking, embedding, retrieval, dan generasi jawaban dibuat seragam. \\
   \hline
@@ -115,16 +116,16 @@ Spesifikasi perangkat keras yang digunakan dalam penelitian dipilih untuk menduk
   \end{tabular}
 \end{table}
 
-Perangkat keras tersebut digunakan untuk menjalankan inferensi \textit{embedding} dan LLM secara lokal dengan dukungan GPU. Kapasitas VRAM 12 GB memadai untuk skenario pengujian model hingga ukuran 8 miliar parameter, dengan pemakaian VRAM teramati berada pada kisaran 7 sampai 8 GB selama proses benchmark. Penggunaan inferensi lokal juga membuat pengujian database lokal, yaitu \PgVec{} dan ChromaDB, tidak bergantung pada layanan eksternal selain proses awal instalasi dan konfigurasi.
+Perangkat keras tersebut digunakan untuk menjalankan inferensi \textit{embedding} dan LLM secara lokal dengan dukungan GPU. Kapasitas VRAM 12 GB memadai untuk skenario pengujian model hingga ukuran 8 miliar parameter, dengan pemakaian VRAM teramati berada pada kisaran 7 sampai 8 GB selama proses benchmark. Penggunaan inferensi lokal juga membuat pengujian database lokal, yaitu ChromaDB, Qdrant, LanceDB, \PgVec{}, dan SQLite, tidak bergantung pada layanan eksternal selain proses awal instalasi dan konfigurasi.
 
 Koneksi internet tetap menjadi faktor penting karena Pinecone berjalan sebagai layanan berbasis cloud. Oleh karena itu, hasil Pinecone tidak hanya merepresentasikan performa pencarian vektor di sisi layanan, tetapi juga mencakup latensi jaringan dari komputer pengujian ke layanan Pinecone. Hal ini menjadi bagian dari karakteristik arsitektur Pinecone sebagai \textit{managed cloud service}.
 
 \subsection{Lingkungan Eksekusi Benchmark}
 \label{subsec:lingkunganbenchmark}
 
-Pengujian benchmark dijalankan pada satu mesin pengujian yang sama. Seluruh proses benchmark dilakukan secara berurutan untuk mengurangi variasi akibat perbedaan kondisi perangkat keras. Layanan lokal seperti PostgreSQL dan ChromaDB dijalankan pada lingkungan yang sama dengan aplikasi benchmark, sedangkan Pinecone diakses melalui API cloud.
+Pengujian benchmark dijalankan pada satu mesin pengujian yang sama. Seluruh proses benchmark dilakukan secara berurutan untuk mengurangi variasi akibat perbedaan kondisi perangkat keras. Layanan lokal seperti ChromaDB, Qdrant, LanceDB, PostgreSQL, dan SQLite dijalankan pada lingkungan yang sama dengan aplikasi benchmark, sedangkan Pinecone diakses melalui API cloud.
 
-Berdasarkan eksekusi akhir, total durasi pengujian untuk seluruh kombinasi tiga \textit{vector database} dalam satu sesi benchmark adalah sekitar 1 jam 20 menit. Durasi tersebut mencakup proses eksekusi kueri, pencatatan hasil, dan pengumpulan statistik untuk setiap database.
+Pengujian dijalankan dalam dua sesi benchmark. Sesi pertama menjalankan lima database lokal beserta seluruh fase pengujiannya dengan durasi sekitar 7 jam, sedangkan sesi kedua menjalankan Pinecone dengan durasi sekitar 2 jam. Durasi tersebut mencakup fase \textit{speed test}, sensitivitas Top-K, skalabilitas corpus, pengguna konkuren, dan evaluasi kualitas untuk setiap database.
 
 \begin{longtable}{|p{0.24\textwidth}|p{0.26\textwidth}|p{0.40\textwidth}|}
   \caption{Karakteristik lingkungan eksekusi}
@@ -135,20 +136,20 @@ Berdasarkan eksekusi akhir, total durasi pengujian untuk seluruh kombinasi tiga 
   \hline
   Runtime model & Ollama lokal & Waktu embedding dan generasi LLM dipengaruhi kemampuan GPU lokal. \\
   \hline
-  Database lokal & PostgreSQL dan ChromaDB & Latensi jaringan minimal karena berjalan pada lingkungan lokal. \\
+  Database lokal & ChromaDB, Qdrant, LanceDB, PostgreSQL, SQLite & Latensi jaringan minimal karena berjalan pada lingkungan lokal. \\
   \hline
   Database cloud & Pinecone & Latensi mencakup komunikasi API dan kondisi koneksi internet. \\
   \hline
   Urutan pengujian & Bergantian antar database & Mencegah seluruh pengukuran hanya mewakili satu kondisi sesaat. \\
   \hline
-  Durasi eksekusi & Sekitar 1 jam 20 menit & Menunjukkan benchmark dilakukan pada jumlah kueri dan repetisi yang cukup besar. \\
+  Durasi eksekusi & Sekitar 7 jam (lokal) dan 2 jam (Pinecone) & Menunjukkan benchmark dilakukan pada jumlah kueri, repetisi, dan fase pengujian yang cukup besar. \\
   \hline
 \end{longtable}
 
 \subsection{Model dan Framework}
 \label{subsec:modeldanframework}
 
-Sistem RAG menggunakan dua komponen model utama. Komponen pertama adalah LLM gemma4:e4b yang bertugas menghasilkan jawaban akhir. Komponen kedua adalah model \textit{embedding} yang bertugas mengubah teks menjadi vektor. Penelitian ini menggunakan dua model embedding, yaitu \QwenEmb{} dan \MxbaiEmb{}, agar pengaruh model embedding terhadap performa dapat dibandingkan.
+Sistem RAG menggunakan dua komponen model utama. Komponen pertama adalah LLM gemma4:e4b yang bertugas menghasilkan jawaban akhir. Komponen kedua adalah model \textit{embedding} yang bertugas mengubah teks menjadi vektor. Penelitian ini menggunakan model embedding \QwenEmb{} \parencite{qwen2024} yang ditahan tetap pada seluruh pengujian agar pengaruh database dapat diisolasi.
 
 \begin{longtable}{|p{0.20\textwidth}|p{0.28\textwidth}|p{0.42\textwidth}|}
   \caption{Spesifikasi model dan framework}
@@ -159,9 +160,7 @@ Sistem RAG menggunakan dua komponen model utama. Komponen pertama adalah LLM gem
   \hline
   LLM & gemma4:e4b & Model generatif untuk menghasilkan respons akhir. \\
   \hline
-  Embedding Model & \QwenEmb{} & Model embedding yang diuji untuk kualitas retrieval lebih tinggi. \\
-  \hline
-  Embedding Model & \MxbaiEmb{} & Model embedding 1024 dimensi yang diuji untuk latensi retrieval rendah. \\
+  Embedding Model & \QwenEmb{} & Model embedding yang menghasilkan representasi vektor dokumen dan kueri, ditahan tetap pada seluruh pengujian. \\
   \hline
   Orchestration & LangChain & Framework integrasi dokumen, retriever, prompt, dan LLM. \\
   \hline
@@ -175,35 +174,43 @@ Sistem RAG menggunakan dua komponen model utama. Komponen pertama adalah LLM gem
 
 LLM gemma4:e4b dipilih karena memberikan keseimbangan antara kemampuan generasi bahasa dan kebutuhan komputasi yang masih dapat ditangani oleh GPU \textit{consumer-grade}. Model ini dikonfigurasi dengan temperatur rendah untuk menjaga konsistensi keluaran selama benchmark. Konsistensi ini penting karena variasi respons LLM dapat mempengaruhi waktu generasi dan total respons.
 
-Model \QwenEmb{} dan \MxbaiEmb{} digunakan pada dua dataset benchmark terpisah. Keduanya dipakai pada tahap ingesti data untuk menghasilkan embedding dokumen dan pada tahap kueri untuk menghasilkan embedding pertanyaan pengguna. Dengan demikian, setiap dataset benchmark merepresentasikan satu konfigurasi embedding yang konsisten dari awal sampai akhir.
+Model \QwenEmb{} dipakai pada tahap ingesti data untuk menghasilkan embedding dokumen dan pada tahap kueri untuk menghasilkan embedding pertanyaan pengguna. Dengan demikian, seluruh database menggunakan ruang vektor yang sama dan dataset benchmark merepresentasikan satu konfigurasi embedding yang konsisten dari awal sampai akhir.
 
 LangChain digunakan sebagai \textit{orchestration layer} yang menghubungkan komponen-komponen sistem RAG, termasuk integrasi dengan berbagai database melalui abstraksi \textit{retriever}. Streamlit digunakan untuk membangun antarmuka benchmark yang interaktif, sedangkan Plotly digunakan pada aplikasi benchmark untuk visualisasi hasil awal sebelum hasil tersebut disusun ke dalam laporan.
 
 \subsection{Arsitektur Vector Database yang Diuji}
 \label{subsec:arsitekturvdbdiuji}
 
-Penelitian ini menguji tiga jenis \textit{vector database} dengan arsitektur dan model deployment yang berbeda untuk memberikan perbandingan yang komprehensif. Ketiga database tersebut sengaja dipilih karena mewakili tiga pendekatan umum dalam implementasi RAG, yaitu layanan cloud terkelola, database relasional yang diperluas dengan kemampuan vektor, dan database vektor lokal yang ringan.
+Penelitian ini menguji enam jenis \textit{vector database} dengan arsitektur dan model deployment yang berbeda untuk memberikan perbandingan yang komprehensif. Keenam database tersebut sengaja dipilih karena mewakili beberapa pendekatan umum dalam implementasi RAG, yaitu database vektor lokal berbasis indeks ANN, database relasional yang diperluas dengan kemampuan vektor, database \textit{embedded} berbasis berkas, serta layanan cloud terkelola.
 
-\begin{longtable}{|p{0.18\textwidth}|p{0.28\textwidth}|p{0.22\textwidth}|p{0.22\textwidth}|}
+\begin{longtable}{|p{0.16\textwidth}|p{0.28\textwidth}|p{0.22\textwidth}|p{0.22\textwidth}|}
   \caption{Perbandingan karakteristik vector database}
   \label{tb:bab3vdbcomparison} \\
   \hline
   \rowcolor[HTML]{C0C0C0}
   \textbf{Database} & \textbf{Model Deployment} & \textbf{Kelebihan} & \textbf{Keterbatasan} \\
   \hline
-  Pinecone & Managed cloud service & Infrastruktur dikelola penyedia, skalabilitas tinggi, mudah digunakan. & Proprietary, membutuhkan koneksi internet, latensi dipengaruhi jaringan. \\
+  ChromaDB & Self-hosted dengan penyimpanan lokal & Ringan, open-source, indeks HNSW lokal yang cepat. & Skalabilitas operasional perlu diuji untuk skala produksi besar. \\
+  \hline
+  Qdrant & Self-hosted (kontainer lokal) & Indeks HNSW berperforma tinggi, skalabel pada beban paralel. & Perlu menjalankan layanan terpisah. \\
+  \hline
+  LanceDB & Self-hosted/embedded berbasis berkas & Ringan, tanpa server terpisah, format kolumnar Lance. & Latensi naik cukup besar pada beban paralel. \\
   \hline
   \PgVec{} & Self-hosted dengan Docker & Terintegrasi dengan SQL, matang, mendukung data relasional dan vektor. & Perlu pengelolaan database, performa vektor bergantung konfigurasi indeks. \\
   \hline
-  ChromaDB & Self-hosted dengan penyimpanan lokal & Ringan, open-source, mudah digunakan untuk eksperimen dan deployment lokal. & Skalabilitas operasional perlu diuji lebih lanjut untuk skala produksi besar. \\
+  SQLite & Self-hosted/embedded berbasis berkas & Sangat ringan, tanpa server, mudah disiapkan. & Tanpa indeks ANN khusus, performa menurun pada corpus besar dan beban konkuren. \\
+  \hline
+  Pinecone & Managed cloud service & Infrastruktur dikelola penyedia, skalabilitas tinggi, mudah digunakan. & Proprietary, membutuhkan koneksi internet, latensi dipengaruhi jaringan. \\
   \hline
 \end{longtable}
 
-Pinecone adalah layanan \textit{vector database} yang dikelola sepenuhnya dan berjalan di cloud. Pengguna berinteraksi melalui API tanpa perlu mengelola infrastruktur server. Arsitektur ini dirancang untuk skalabilitas dan kemudahan penggunaan, di mana proses seperti pengelolaan indeks, \textit{sharding}, dan replikasi ditangani oleh penyedia layanan. Dalam konteks penelitian ini, Pinecone merepresentasikan solusi \textit{enterprise-grade} yang mengutamakan kemudahan operasional, tetapi memperkenalkan latensi jaringan sebagai konsekuensi dari model cloud.
+ChromaDB, Qdrant, dan LanceDB merepresentasikan kelompok \textit{vector database} lokal berbasis indeks pencarian kemiripan. ChromaDB adalah \textit{vector database open-source} dengan indeks HNSW lokal yang dijalankan pada penyimpanan persisten. Qdrant adalah \textit{vector database} berbasis Rust dengan indeks HNSW yang dijalankan sebagai layanan lokal melalui kontainer. LanceDB adalah \textit{vector database} berbasis berkas yang bersifat \textit{embedded} di atas format kolumnar Lance, sehingga tidak memerlukan server terpisah. Ketiganya mengutamakan latensi rendah pada lingkungan lokal.
 
 PostgreSQL dengan pgvector adalah pendekatan yang memperluas database relasional agar mampu menyimpan dan mencari vektor. PostgreSQL telah matang dan banyak digunakan di industri, sedangkan pgvector menambahkan kemampuan penyimpanan embedding dan pencarian kemiripan. Dalam penelitian ini, \PgVec{} dijalankan menggunakan Docker untuk memastikan konsistensi lingkungan dan kemudahan replikasi \parencite{DockerDocs}. Pendekatan ini merepresentasikan skenario ketika organisasi ingin menambahkan kemampuan AI pada infrastruktur database yang sudah dikenal.
 
-ChromaDB adalah \textit{vector database open-source} yang dirancang dengan fokus pada kemudahan penggunaan bagi pengembang. ChromaDB dapat dijalankan dalam berbagai mode, termasuk sebagai penyimpanan lokal yang ringan untuk prototipe atau skala kecil. Dalam konfigurasi penelitian ini, ChromaDB dijalankan dengan penyimpanan lokal yang persisten, sehingga merepresentasikan solusi yang cocok untuk deployment lokal dengan overhead minimal dan tanpa ketergantungan pada layanan eksternal.
+SQLite merepresentasikan database \textit{embedded} berbasis berkas yang sangat ringan. SQLite menyimpan seluruh data pada satu berkas tanpa server terpisah dan, dalam konfigurasi penelitian ini, berfungsi sebagai \textit{vector store} sederhana. Karena tidak menggunakan indeks ANN khusus, SQLite menjadi pembanding penting untuk mengamati perilaku database tanpa optimasi indeks vektor ketika corpus membesar dan beban pengguna meningkat.
+
+Pinecone adalah layanan \textit{vector database} yang dikelola sepenuhnya dan berjalan di cloud. Pengguna berinteraksi melalui API tanpa perlu mengelola infrastruktur server. Arsitektur ini dirancang untuk skalabilitas dan kemudahan penggunaan, di mana proses seperti pengelolaan indeks, \textit{sharding}, dan replikasi ditangani oleh penyedia layanan. Dalam konteks penelitian ini, Pinecone merepresentasikan solusi \textit{enterprise-grade} yang mengutamakan kemudahan operasional, tetapi memperkenalkan latensi jaringan sebagai konsekuensi dari model cloud.
 
 \section{Desain Arsitektur Sistem}
 \label{sec:desainarsitektursistem}
@@ -229,10 +236,13 @@ Secara konseptual, alur sistem dimulai dari dokumen sumber yang diekstraksi menj
     \node[inner, below=4mm of chunk] (vec) {Vector};
     \node[draw, thick, rounded corners, fit=(chunk)(vec), inner sep=6mm, label={[grouplabel]above:Diolah}] (diolah) {};
 
-    \node[inner, right=14mm of diolah, yshift=10mm] (pine) {Pinecone};
-    \node[inner, below=4mm of pine] (chr) {ChromaDB};
-    \node[inner, below=4mm of chr] (pg) {PostgreSQL+pgvector};
-    \node[draw, thick, rounded corners, fit=(pine)(chr)(pg), inner sep=6mm, label={[grouplabel]above:Disimpan}] (disimpan) {};
+    \node[inner, right=14mm of diolah, yshift=24mm] (chr) {ChromaDB};
+    \node[inner, below=4mm of chr] (qd) {Qdrant};
+    \node[inner, below=4mm of qd] (ld) {LanceDB};
+    \node[inner, below=4mm of ld] (pg) {PostgreSQL+pgvector};
+    \node[inner, below=4mm of pg] (sq) {SQLite};
+    \node[inner, below=4mm of sq] (pine) {Pinecone};
+    \node[draw, thick, rounded corners, fit=(chr)(qd)(ld)(pg)(sq)(pine), inner sep=6mm, label={[grouplabel]above:Disimpan}] (disimpan) {};
 
     \node[stage, right=12mm of disimpan] (llm) {LLM};
 
@@ -291,7 +301,7 @@ Tahap kedua adalah preprocessing. Teks hasil ekstraksi dibersihkan dari karakter
 
 Tahap ketiga adalah \textit{chunking}. Dokumen berukuran besar tidak langsung dimasukkan sebagai satu unit karena dapat melemahkan presisi retrieval. Oleh karena itu, dokumen dibagi menjadi potongan-potongan yang lebih kecil. Setiap chunk harus cukup panjang untuk mempertahankan konteks, tetapi cukup pendek agar pencarian semantik lebih terfokus.
 
-Tahap keempat adalah pembuatan embedding. Setiap chunk dikonversi menjadi vektor menggunakan model embedding yang sedang diuji. Pada dataset \QwenEmb{}, seluruh chunk dan kueri menggunakan \QwenEmb{}. Pada dataset \MxbaiEmb{}, seluruh chunk dan kueri menggunakan \MxbaiEmb{}. Konsistensi ini penting karena pencarian kemiripan harus dilakukan dalam ruang vektor yang sama.
+Tahap keempat adalah pembuatan embedding. Setiap chunk dikonversi menjadi vektor menggunakan model embedding \QwenEmb{}. Seluruh chunk dan kueri menggunakan model embedding yang sama sehingga representasi dokumen dan pertanyaan berada pada ruang vektor yang konsisten. Konsistensi ini penting karena pencarian kemiripan hanya valid jika dokumen dan kueri berada pada ruang vektor yang sebanding.
 
 Tahap kelima adalah penyimpanan ke database. Setiap vektor disimpan bersama teks chunk dan metadata. Metadata mencakup sumber dokumen, posisi chunk, dan informasi lain yang diperlukan untuk pelacakan hasil retrieval.
 
@@ -395,25 +405,25 @@ Proses cleaning dilakukan untuk normalisasi teks, termasuk penghapusan karakter 
 
 Fase embedding berfungsi mengubah chunk teks menjadi representasi numerik yang dapat diproses oleh mesin. Proses ini merupakan inti dari sistem \textit{vector database} karena pencarian semantik dilakukan berdasarkan kedekatan antar vektor.
 
-Pada penelitian ini, embedding dilakukan menggunakan dua model berbeda. Dataset pertama menggunakan \QwenEmb{}, sedangkan dataset kedua menggunakan \MxbaiEmb{}. Setiap model menghasilkan vektor untuk chunk dokumen dan kueri pengguna. Dua teks dengan makna yang mirip diharapkan memiliki vektor yang berdekatan dalam ruang vektor berdimensi tinggi.
+Pada penelitian ini, embedding dilakukan menggunakan model \QwenEmb{}. Model tersebut menghasilkan vektor untuk chunk dokumen dan kueri pengguna. Dua teks dengan makna yang mirip diharapkan memiliki vektor yang berdekatan dalam ruang vektor berdimensi tinggi.
 
-Penggunaan dua model embedding memungkinkan penelitian membedakan pengaruh database dan pengaruh model embedding. Jika kualitas retrieval sama pada database yang berbeda tetapi berubah ketika model embedding diganti, maka kualitas retrieval lebih dipengaruhi oleh model embedding. Sebaliknya, jika waktu retrieval berubah ketika database diganti, maka latensi lebih dipengaruhi oleh karakteristik database dan deployment-nya.
+Penggunaan satu model embedding yang ditahan tetap memungkinkan penelitian mengisolasi pengaruh database. Karena seluruh database menerima vektor yang dihasilkan oleh model embedding yang sama, perbedaan waktu retrieval yang teramati dapat dikaitkan dengan karakteristik database dan model deployment-nya, bukan dengan perbedaan model embedding.
 
 \subsection{Fase 4: Store Vector}
 \label{subsec:fase4storevector}
 
 Fase penyimpanan vektor berfungsi menyimpan vektor hasil embedding ke dalam \textit{vector database} beserta metadata yang diperlukan untuk retrieval. Setiap database menerima data yang sama, yaitu vektor, teks chunk, dan metadata sumber.
 
-Proses indexing dilakukan dengan menyimpan vektor ke dalam struktur indeks yang dioptimalkan untuk pencarian kemiripan. Setiap database memiliki mekanisme internal yang berbeda, sehingga waktu pencarian dapat bervariasi walaupun data dan kuerinya sama. Pinecone mengelola indeks pada layanan cloud, PostgreSQL menggunakan kemampuan pgvector di atas database relasional, sedangkan ChromaDB menyimpan dan mengakses indeks secara lokal.
+Proses indexing dilakukan dengan menyimpan vektor ke dalam struktur indeks yang dioptimalkan untuk pencarian kemiripan. Setiap database memiliki mekanisme internal yang berbeda, sehingga waktu pencarian dapat bervariasi walaupun data dan kuerinya sama. ChromaDB, Qdrant, dan LanceDB menyimpan dan mengakses indeks pencarian kemiripan secara lokal, PostgreSQL menggunakan kemampuan pgvector di atas database relasional, SQLite menyimpan vektor pada satu berkas tanpa indeks ANN khusus, sedangkan Pinecone mengelola indeks pada layanan cloud.
 
 Metadata dilampirkan pada setiap vektor untuk menjaga keterlacakan hasil retrieval. Metadata ini mencakup nama dokumen asal, halaman, dan identitas chunk. Dalam sistem RAG, metadata penting karena memungkinkan hasil jawaban dikaitkan kembali dengan sumber dokumen yang digunakan.
 
 \subsection{Fase 5: Benchmark}
 \label{subsec:fase5benchmark}
 
-Fase benchmark berfungsi mengukur performa sistem secara kuantitatif. Sistem benchmark dikembangkan menggunakan Streamlit dengan antarmuka interaktif yang memungkinkan konfigurasi parameter pengujian secara langsung. Pengujian difokuskan pada kecepatan retrieval, total waktu respons, kualitas retrieval, stabilitas antar repetisi, sensitivitas Top-K, dan indikasi skalabilitas terhadap perubahan ukuran corpus.
+Fase benchmark berfungsi mengukur performa sistem secara kuantitatif. Sistem benchmark dikembangkan menggunakan Streamlit dengan antarmuka interaktif yang memungkinkan konfigurasi parameter pengujian secara langsung. Pengujian difokuskan pada kecepatan retrieval, total waktu respons, kualitas, stabilitas antar repetisi, sensitivitas Top-K, indikasi skalabilitas terhadap ukuran corpus, dan skalabilitas terhadap jumlah pengguna konkuren.
 
-Metrik \textit{scalability} pada penelitian ini dibaca sebagai indikasi skalabilitas terbatas, yaitu bagaimana waktu retrieval berubah ketika ukuran corpus atau parameter pencarian berubah. Pengujian dilakukan pada variasi jumlah dokumen 5, 10, 15, dan 20, serta variasi Top-K 1, 2, 3, 5, 8, 10, 15, dan 20, dengan subset kueri 25 untuk pengujian corpus dan 10 untuk pengujian Top-K agar variasi parameter dapat dieksekusi dalam waktu pengujian yang wajar. Sistem yang lebih stabil akan menunjukkan perubahan waktu yang relatif kecil ketika parameter tersebut dinaikkan. Pengujian ini belum mencakup \textit{load testing} dengan pengguna paralel, sehingga hasilnya tidak dimaksudkan sebagai klaim skalabilitas produksi penuh.
+Metrik \textit{scalability} pada penelitian ini dibaca sebagai indikasi skalabilitas terbatas, yaitu bagaimana performa berubah ketika ukuran corpus, parameter pencarian, atau jumlah pengguna konkuren berubah. Pengujian dilakukan pada variasi jumlah dokumen 20, 40, 60, 80, dan 100 (setara 984 sampai 15.631 \textit{chunk}), variasi Top-K 1, 2, 3, 5, 8, 10, 15, dan 20, masing-masing menggunakan 100 kueri dengan 5 repetisi, serta variasi jumlah pengguna konkuren 1, 3, dan 5 dengan 3 kueri per pengguna. Pengujian pengguna konkuren mengukur \textit{throughput} dan \textit{error rate} pada beban paralel. Sistem yang lebih skalabel akan menunjukkan perubahan waktu yang relatif kecil dan throughput yang tetap naik ketika parameter tersebut dinaikkan. Pengujian dibatasi hingga 15.631 \textit{chunk} dan 5 pengguna konkuren, sehingga hasilnya tidak dimaksudkan sebagai klaim skalabilitas produksi penuh.
 
 Metrik \textit{response speed} diukur dengan mencatat waktu yang diperlukan untuk setiap komponen proses RAG. Waktu retrieval pada pengujian ini mencakup proses pembuatan query embedding, komunikasi dengan database, similarity search, dan pengembalian dokumen relevan. Pada Pinecone, waktu tersebut juga mencakup latensi jaringan karena database diakses melalui layanan cloud. Waktu LLM generation mencatat durasi dari penerimaan konteks sampai generasi respons selesai. Total waktu respons merupakan gabungan dari proses retrieval, penyusunan konteks, dan generasi jawaban.
 
@@ -430,26 +440,29 @@ Untuk memperjelas urutan eksekusi benchmark, alur lengkap proses pengukuran dita
     grouplabel/.style={font=\small\bfseries, inner sep=2pt},
     arrow/.style={-{Latex[length=2.4mm]}, thick}
   ]
-    \node[stage] (dok) {20 Dokumen};
-    \node[stage, right=8mm of dok] (tanya) {5 Pertanyaan\\tiap dokumen};
+    \node[stage] (dok) {100 Dokumen};
+    \node[stage, right=8mm of dok] (tanya) {100 Kueri\\(20 dok sumber)};
 
     \node[inner, right=18mm of tanya, yshift=6mm] (chunk) {Rekursif Chunk};
     \node[inner, below=4mm of chunk] (vec) {Vector dengan\\2 embed model};
     \node[draw, thick, rounded corners, fit=(chunk)(vec), inner sep=6mm, label={[grouplabel]above:Diolah}] (diolah) {};
 
-    \node[inner, right=18mm of diolah, yshift=8mm] (pine) {Pinecone API};
-    \node[inner, below=4mm of pine] (chr) {ChromaDB Local};
-    \node[inner, below=4mm of chr] (pg) {PostgreSQL+pgvector};
-    \node[draw, thick, rounded corners, fit=(pine)(chr)(pg), inner sep=6mm, label={[grouplabel]above:Disimpan}] (disimpan) {};
+    \node[inner, right=18mm of diolah, yshift=24mm] (chr) {ChromaDB Local};
+    \node[inner, below=4mm of chr] (qd) {Qdrant Local};
+    \node[inner, below=4mm of qd] (ld) {LanceDB Local};
+    \node[inner, below=4mm of ld] (pg) {PostgreSQL+pgvector};
+    \node[inner, below=4mm of pg] (sq) {SQLite Local};
+    \node[inner, below=4mm of sq] (pine) {Pinecone API};
+    \node[draw, thick, rounded corners, fit=(chr)(qd)(ld)(pg)(sq)(pine), inner sep=6mm, label={[grouplabel]above:Disimpan}] (disimpan) {};
 
     \node[stage, right=14mm of disimpan] (llm) {Gemma4:e4b};
 
     \node[inner, right=14mm of llm, yshift=20mm] (rt) {Retrieval Time};
     \node[inner, below=4mm of rt] (lt) {LLM Time};
     \node[inner, below=4mm of lt] (tk) {Top-K};
-    \node[inner, below=4mm of tk] (hk) {Hit@K};
-    \node[inner, below=4mm of hk] (f1) {F1 Scores};
-    \node[inner, below=4mm of f1] (kual) {Kualitas};
+    \node[inner, below=4mm of tk] (hk) {Skalabilitas Corpus};
+    \node[inner, below=4mm of hk] (f1) {Pengguna Konkuren};
+    \node[inner, below=4mm of f1] (kual) {Kualitas DeepEval};
     \node[draw, thick, rounded corners, fit=(rt)(lt)(tk)(hk)(f1)(kual), inner sep=6mm, label={[grouplabel]above:Pengujian}] (uji) {};
 
     \node[stage, right=14mm of uji] (anal) {Analisis};
@@ -467,7 +480,7 @@ Untuk memperjelas urutan eksekusi benchmark, alur lengkap proses pengukuran dita
   \label{fig:bab3alureksekusibenchmark}
 \end{figure}
 
-Pada satu sesi benchmark, 20 dokumen sumber masing-masing menyediakan 5 pertanyaan, sehingga terkumpul 100 kueri unik yang menjadi dasar pengujian. Kueri tersebut diolah melalui \textit{recursive chunking} dan dikonversi menjadi vektor dengan dua model \textit{embedding}, kemudian disimpan ke dalam tiga \textit{vector database} yang diuji, yaitu Pinecone API, ChromaDB lokal, dan \PgVec{}. Setiap kombinasi (database, kueri, repetisi) menjalankan pencarian semantik dan generasi jawaban melalui LLM gemma4:e4b. Pada tahap Pengujian, sistem mencatat enam aspek pengukuran, yaitu \textit{Retrieval Time}, \textit{LLM Time}, Top-K, Hit@K, F1 Scores, dan kualitas retrieval, dengan satuan milidetik untuk metrik latensi. Hasil pengukuran kemudian dianalisis untuk menghasilkan rekomendasi pemilihan konfigurasi database dan model \textit{embedding} pada Bab IV.
+Pada satu sesi benchmark, \textit{knowledge base} terdiri dari 100 dokumen, sedangkan 100 kueri unik disusun dari 20 dokumen sumber yang menjadi \textit{gold reference}. Dokumen diolah melalui \textit{recursive chunking} dan dikonversi menjadi vektor dengan model \textit{embedding}, kemudian disimpan ke dalam enam \textit{vector database} yang diuji, yaitu ChromaDB, Qdrant, LanceDB, \PgVec{}, dan SQLite secara lokal, serta Pinecone melalui API. Setiap kombinasi (database, kueri, repetisi) menjalankan pencarian semantik dan generasi jawaban melalui LLM gemma4:e4b. Pada tahap Pengujian, sistem mencatat \textit{Retrieval Time}, \textit{LLM Time}, sensitivitas Top-K, skalabilitas corpus, skalabilitas pengguna konkuren, dan kualitas DeepEval, dengan satuan milidetik untuk metrik latensi. Hasil pengukuran kemudian dianalisis untuk menghasilkan rekomendasi pemilihan konfigurasi database dan model \textit{embedding} pada Bab IV.
 
 \begin{longtable}{|p{0.26\textwidth}|p{0.22\textwidth}|p{0.42\textwidth}|}
   \caption{Parameter konfigurasi benchmark}
@@ -484,11 +497,13 @@ Pada satu sesi benchmark, 20 dokumen sumber masing-masing menyediakan 5 pertanya
   \hline
   Variasi Top-K & 1, 2, 3, 5, 8, 10, 15, 20 & Digunakan untuk melihat sensitivitas retrieval terhadap jumlah dokumen hasil pencarian. \\
   \hline
-  Variasi corpus & 5, 10, 15, 20 dokumen & Digunakan untuk melihat perubahan waktu retrieval ketika jumlah dokumen berubah pada skala pengujian terbatas. \\
+  Variasi corpus & 20, 40, 60, 80, 100 dokumen & Digunakan untuk melihat perubahan waktu retrieval ketika jumlah dokumen (984--15.631 chunk) berubah. \\
   \hline
-  Database & Pinecone, \PgVec{}, ChromaDB & Tiga backend yang dibandingkan. \\
+  Pengguna konkuren & 1, 3, 5 pengguna & Tiga pengguna mengirim 3 kueri masing-masing untuk mengukur throughput dan error rate. \\
   \hline
-  Model embedding & \QwenEmb{}, \MxbaiEmb{} & Dua model embedding yang dibandingkan. \\
+  Database & ChromaDB, Qdrant, LanceDB, \PgVec{}, SQLite, Pinecone & Enam backend yang dibandingkan. \\
+  \hline
+  Model embedding & \QwenEmb{} & Model embedding yang ditahan tetap pada seluruh pengujian. \\
   \hline
 \end{longtable}
 
@@ -503,7 +518,7 @@ Fase analisis berfungsi mengolah data hasil benchmark menjadi insight yang dapat
 
 Analisis statistik deskriptif dilakukan untuk menghitung mean, median, P95, minimum, maksimum, dan variasi antar repetisi. Mean digunakan untuk melihat performa rata-rata. Median digunakan untuk melihat kondisi umum yang lebih tahan terhadap outlier. P95 digunakan untuk melihat \textit{tail latency}, yaitu kondisi lambat yang dialami sebagian kecil kueri tetapi penting dalam pengalaman pengguna.
 
-Analisis komparatif dilakukan dengan membandingkan performa ketiga database pada setiap model embedding. Perbandingan mencakup waktu retrieval rata-rata, waktu total median, P95 total, serta kualitas retrieval. Hasilnya kemudian digunakan untuk menyusun rekomendasi pemilihan database berdasarkan kebutuhan penggunaan.
+Analisis komparatif dilakukan dengan membandingkan performa keenam database pada setiap model embedding. Perbandingan mencakup waktu retrieval rata-rata, waktu total median, P95 total, skalabilitas corpus dan pengguna konkuren, serta kualitas DeepEval. Hasilnya kemudian digunakan untuk menyusun rekomendasi pemilihan database berdasarkan kebutuhan penggunaan.
 
 \begin{longtable}{|p{0.26\textwidth}|p{0.64\textwidth}|}
   \caption{Metrik analisis performa}
@@ -524,11 +539,11 @@ Analisis komparatif dilakukan dengan membandingkan performa ketiga database pada
   \hline
   LLM Generation Time & Waktu yang digunakan LLM untuk menghasilkan jawaban. \\
   \hline
-  Precision & Proporsi dokumen hasil retrieval yang relevan. \\
+  Throughput & Jumlah kueri yang berhasil dilayani per detik pada pengujian pengguna konkuren. \\
   \hline
-  Hit@K & Persentase kueri yang mendapatkan minimal satu dokumen relevan pada K hasil teratas. \\
+  Error rate & Proporsi kueri yang gagal dilayani pada pengujian pengguna konkuren. \\
   \hline
-  F1 Score & Rata-rata harmonis precision dan recall untuk menilai kualitas retrieval. \\
+  DeepEval (kualitas) & Answer relevancy, faithfulness, contextual relevancy, contextual precision, dan contextual recall pada konteks dan jawaban. \\
   \hline
 \end{longtable}
 
@@ -556,7 +571,7 @@ Reprodusibilitas dijaga melalui tiga mekanisme. Pertama, daftar kueri diacak men
   \hline
   Metrik P95 & Menilai kondisi lambat yang tidak terlihat jika hanya memakai rata-rata. \\
   \hline
-  Perbandingan dua embedding & Memisahkan pengaruh database dari pengaruh model embedding. \\
+  Isolasi model embedding & Menahan model embedding tetap agar perbedaan performa berasal dari database. \\
   \hline
 \end{longtable}
 
