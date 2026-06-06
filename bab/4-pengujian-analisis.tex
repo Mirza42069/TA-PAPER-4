@@ -16,7 +16,7 @@ Analisis pada bab ini menggunakan model \textit{embedding} \QwenEmb{} dengan mod
 
 Pengujian dilakukan dengan menjalankan kueri terhadap sistem RAG. Pada setiap kueri, sistem melakukan proses pencarian dokumen relevan pada \textit{vector database}, menyusun konteks dari hasil pencarian, kemudian mengirim konteks tersebut ke model bahasa untuk menghasilkan jawaban. Seluruh pengujian pada ringkasan utama menggunakan nilai Top-K sebesar 5, sehingga sistem mengambil lima dokumen teratas dari hasil pencarian semantik.
 
-Dataset pengujian utama terdiri dari 100 kueri unik pada daftar benchmark. Setiap kueri dijalankan sebanyak 5 repetisi, sehingga setiap database memiliki 500 hasil pengukuran pada benchmark utama. Model LLM yang digunakan adalah gemma4:e4b dan model \textit{embedding} yang digunakan adalah \QwenEmb{} untuk seluruh database. Dengan menahan model embedding tetap, perbedaan hasil yang muncul dapat dikaitkan langsung dengan karakteristik arsitektur database sebagai satu-satunya variabel yang berubah.
+Dataset pengujian utama terdiri dari 100 kueri unik pada daftar benchmark. Setiap kueri dijalankan sebanyak 5 repetisi, sehingga setiap database memiliki 500 hasil pengukuran pada benchmark utama. Model LLM yang digunakan adalah gemma4:e4b dan model \textit{embedding} yang digunakan adalah \QwenEmb{} untuk seluruh database. Dengan menahan model embedding tetap, perbedaan hasil yang muncul dapat dikaitkan langsung dengan karakteristik arsitektur database sebagai satu-satunya variabel yang berubah. Konfigurasi umum pengujian dirangkum pada Tabel \ref{tb:konfigurasipengujian}.
 
 \begin{longtable}{|p{0.25\textwidth}|p{0.25\textwidth}|p{0.38\textwidth}|}
   \caption{Konfigurasi umum pengujian}
@@ -41,7 +41,7 @@ Dataset pengujian utama terdiri dari 100 kueri unik pada daftar benchmark. Setia
   \hline
 \end{longtable}
 
-Metrik yang digunakan pada pengujian ini terdiri dari metrik latensi, metrik skalabilitas, dan metrik kualitas. Metrik latensi meliputi rata-rata \textit{retrieval}, P95 \textit{retrieval}, rata-rata total, median total, dan P95 total. Metrik skalabilitas meliputi \textit{throughput} dan \textit{error rate} pada pengujian pengguna konkuren, serta perubahan waktu retrieval terhadap variasi Top-K dan ukuran corpus. Metrik kualitas menggunakan kerangka DeepEval yang menilai relevansi jawaban, faithfulness, serta relevansi, precision, dan recall pada konteks yang ditemukan. Waktu total perlu dianalisis bersama dengan \textit{retrieval} karena waktu total juga dipengaruhi oleh waktu generasi LLM dan variasi ekstrem pada beberapa kueri. Pada penelitian ini, waktu retrieval mencakup query embedding, komunikasi ke database, similarity search, dan pengembalian dokumen. Khusus Pinecone, waktu tersebut juga mencakup latensi jaringan karena database berjalan sebagai layanan cloud.
+Metrik yang digunakan pada pengujian ini terdiri dari metrik latensi, metrik skalabilitas, dan metrik kualitas. Metrik latensi meliputi rata-rata \textit{retrieval}, P95 \textit{retrieval}, rata-rata total, median total, dan P95 total. Metrik skalabilitas meliputi \textit{throughput} dan \textit{error rate} pada pengujian pengguna konkuren, serta perubahan waktu retrieval terhadap variasi Top-K dan ukuran corpus. Metrik kualitas menggunakan kerangka DeepEval yang menilai relevansi jawaban, faithfulness, serta relevansi, precision, dan recall pada konteks yang ditemukan. Waktu total perlu dianalisis bersama dengan \textit{retrieval} karena waktu total juga dipengaruhi oleh waktu generasi LLM dan variasi ekstrem pada beberapa kueri. Pada penelitian ini, waktu retrieval mencakup query embedding, komunikasi ke database, similarity search, dan pengembalian dokumen. Khusus Pinecone, waktu tersebut juga mencakup latensi jaringan karena database berjalan sebagai layanan cloud. Definisi setiap metrik pengujian dirangkum pada Tabel \ref{tb:definisimetrik}.
 
 \begingroup
 \footnotesize
@@ -390,6 +390,39 @@ Daftar lengkap 100 dokumen yang membentuk \textit{knowledge base} benchmark, seb
 \end{longtable}
 \endgroup
 
+Untuk memberikan gambaran cakupan \textit{knowledge base}, keseluruhan 100 dokumen dikelompokkan menjadi delapan kategori berdasarkan temanya. Tabel \ref{tb:kategoridokumen} menunjukkan distribusi jumlah dokumen pada setiap kategori. Mayoritas dokumen berkaitan dengan penelitian dan pengabdian masyarakat serta profil dan informasi institusi, yang mencerminkan dominasi dokumen panduan dan informasi resmi di lingkungan ITS.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Kategori dokumen pada \textit{knowledge base} benchmark}
+  \label{tb:kategoridokumen}
+\begin{tabular}{|p{0.33\textwidth}|p{0.42\textwidth}|r|}
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Kategori} & \textbf{Cakupan} & \textbf{Jumlah} \\
+  \hline
+  Penelitian dan Pengabdian Masyarakat & Panduan penelitian dan abmas, riset penugasan, RKI, RIKUB, mitra kerja sama & 30 \\
+  \hline
+  Profil dan Informasi Institusi & Brosur prodi dan fakultas, pusat studi, RENIP, majalah, SDGs & 26 \\
+  \hline
+  Akademik dan Kurikulum & Dokumen kurikulum, silabus, kalender akademik, prosedur tugas akhir & 11 \\
+  \hline
+  Mahasiswa Internasional & Guidebook mahasiswa internasional, IUP, KNB, visa & 10 \\
+  \hline
+  Kemahasiswaan dan Penerimaan & Panduan mahasiswa baru, pengumuman SNBP dan SNBT, peraturan mahasiswa & 7 \\
+  \hline
+  Pendanaan dan Insentif & Insentif publikasi, bantuan biaya APC, beasiswa unggulan & 6 \\
+  \hline
+  Magang & SOP, pedoman, dan contoh laporan magang & 5 \\
+  \hline
+  Operasional dan Keuangan & Panduan Kopra by Mandiri, SPTB, batas komponen biaya & 5 \\
+  \hline
+  \rowcolor[HTML]{EFEFEF}
+  \textbf{Total} & & \textbf{100} \\
+  \hline
+\end{tabular}
+\end{table}
+
 \section{Analisis Retrieval Time}
 \label{sec:analisisretrievaltime}
 
@@ -454,6 +487,28 @@ Bagian ini membahas waktu \textit{retrieval} pada keenam database. Ringkasan num
 \end{figure}
 
 Tabel \ref{tb:ringkasankecepatan} memperlihatkan bahwa urutan kecepatan retrieval, dari yang tercepat ke yang paling lambat, adalah ChromaDB, Qdrant, LanceDB, \PgVec{}, SQLite, dan Pinecone. ChromaDB mencatat rata-rata retrieval paling rendah sebesar 110.36 ms, sekitar 6.8 kali lebih cepat daripada Pinecone yang mencatat 752.27 ms. Pola ini menunjukkan dua pengelompokan yang jelas. Kelompok pertama adalah database berbasis indeks \textit{Approximate Nearest Neighbor} (ANN) seperti ChromaDB, Qdrant, dan LanceDB yang berada di bawah 170 ms. Kelompok kedua adalah \PgVec{} dan SQLite yang lebih tinggi, serta Pinecone yang paling tinggi karena dipengaruhi latensi jaringan.
+
+Selain ringkasan numerik, Gambar \ref{fig:speedresult} menampilkan tangkapan layar kartu ringkasan kecepatan keenam database dari aplikasi benchmark, sedangkan Gambar \ref{fig:graphspeed} menampilkan distribusi waktu \textit{retrieval} per kueri. Pada Gambar \ref{fig:graphspeed} terlihat bahwa Pinecone (garis paling atas) sering melonjak melampaui 900 ms pada beberapa kueri, sementara ChromaDB, Qdrant, dan LanceDB berada konsisten di bagian bawah grafik, sesuai dengan ringkasan numerik pada Tabel \ref{tb:ringkasankecepatan}.
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{adjustwidth}{-20mm}{-10mm}
+    \centering
+    \includegraphics[width=\linewidth]{gambar/speed-result.png}
+  \end{adjustwidth}
+  \caption{Tangkapan layar ringkasan kecepatan keenam database dari aplikasi benchmark}
+  \label{fig:speedresult}
+\end{figure}
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{adjustwidth}{-20mm}{-10mm}
+    \centering
+    \includegraphics[width=\linewidth]{gambar/graph-speed.png}
+  \end{adjustwidth}
+  \caption{Tangkapan layar distribusi waktu \textit{retrieval} per kueri pada keenam database}
+  \label{fig:graphspeed}
+\end{figure}
 
 \subsection{ChromaDB, Qdrant, dan LanceDB}
 \label{subsec:retrievalann}
@@ -698,6 +753,28 @@ Pengujian sensitivitas Top-K dilakukan untuk mengetahui dampak perubahan jumlah 
 Hasil pengujian menunjukkan bahwa ChromaDB dan Qdrant paling stabil terhadap perubahan Top-K, dengan nilai yang nyaris konstan dari Top-K 1 sampai Top-K 20. SQLite juga relatif datar, bahkan sedikit menurun, karena biaya pencariannya didominasi oleh pemindaian data, bukan oleh jumlah dokumen yang dikembalikan. LanceDB dan \PgVec{} menunjukkan kenaikan ringan seiring bertambahnya Top-K. Pinecone menunjukkan pola yang berbeda, yaitu relatif stabil hingga Top-K 10 kemudian naik tajam pada Top-K 15 dan 20 (dari sekitar 583 ms menjadi 768 ms). Kenaikan ini menunjukkan bahwa pengembalian lebih banyak dokumen melalui jaringan menambah biaya transfer pada layanan cloud, sedangkan pada database lokal dampaknya kecil.
 
 Kestabilan antar lima \textit{run} pada setiap nilai Top-K juga memperkuat keandalan hasil ini. Standar deviasi waktu retrieval antar run pada ChromaDB berada pada kisaran 0.37 sampai 4.18 ms dan pada Qdrant 0.61 sampai 1.60 ms, sehingga keduanya tergolong sangat konsisten. \PgVec{} berada pada kisaran 0.29 sampai 8.66 ms dan LanceDB 4.72 sampai 12.63 ms. SQLite memiliki variasi lebih besar pada kisaran 8.03 sampai 18.63 ms, sedangkan Pinecone paling tidak konsisten dengan standar deviasi 9.60 sampai 48.78 ms. Pola ini sejalan dengan temuan pada benchmark utama, yaitu database lokal berbasis indeks ANN memberikan waktu retrieval yang paling dapat diprediksi, sedangkan Pinecone paling dipengaruhi oleh fluktuasi jaringan.
+
+Tangkapan layar tren Top-K dan rincian hasil per database dari aplikasi benchmark ditampilkan pada Gambar \ref{fig:graphscale} dan Gambar \ref{fig:scaleresult}. Pada Gambar \ref{fig:graphscale} terlihat jelas bahwa garis Pinecone naik tajam pada Top-K tinggi, sedangkan garis ChromaDB dan Qdrant tetap mendatar di bagian bawah grafik.
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{adjustwidth}{-20mm}{-10mm}
+    \centering
+    \includegraphics[width=\linewidth]{gambar/graph-scale.png}
+  \end{adjustwidth}
+  \caption{Tangkapan layar tren waktu \textit{retrieval} terhadap Top-K dari aplikasi benchmark}
+  \label{fig:graphscale}
+\end{figure}
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{adjustwidth}{-20mm}{-10mm}
+    \centering
+    \includegraphics[width=\linewidth]{gambar/scale-result.png}
+  \end{adjustwidth}
+  \caption{Tangkapan layar rincian sensitivitas Top-K per database dari aplikasi benchmark}
+  \label{fig:scaleresult}
+\end{figure}
 
 \section{Analisis Indikasi Skalabilitas Corpus}
 \label{sec:analisisskalabilitascorpus}
@@ -1058,6 +1135,15 @@ Kedua, terdapat trade-off antara database lokal dan layanan cloud. Database loka
 
 Ketiga, terdapat trade-off antara kesederhanaan dan kesiapan produksi. SQLite paling sederhana untuk disiapkan dan memadai untuk pengguna tunggal, tetapi tidak sesuai untuk beban konkuren. LanceDB cepat pada beban ringan, tetapi latensinya naik cukup besar ketika pengguna bertambah. Dengan demikian, pemilihan database yang tepat bergantung pada kombinasi kebutuhan kecepatan, skalabilitas corpus, kesiapan menghadapi pengguna konkuren, dan kebutuhan integrasi data.
 
+\section{Pembahasan}
+\label{sec:pembahasanbabempat}
+
+Secara umum, ChromaDB dan Qdrant merupakan database dengan performa terbaik pada pengujian ini. ChromaDB mencatat retrieval mean terendah sebesar 110.36 ms, sedangkan Qdrant mencatat total median terendah sebesar 3970.85 ms. Keduanya juga paling stabil terhadap pertumbuhan corpus dan paling skalabel pada pengujian pengguna konkuren, dengan throughput mencapai 29.0 dan 26.7 rps tanpa error pada lima pengguna. Hal ini menunjukkan bahwa database berbasis indeks ANN lokal sangat sesuai untuk sistem helpdesk yang menuntut latensi rendah sekaligus kesiapan menghadapi pertumbuhan data dan beban pengguna.
+
+\PgVec{} menunjukkan performa yang kompetitif dan seimbang. Retrieval mean-nya sebesar 260.24 ms memang lebih tinggi daripada kelompok ANN lokal, tetapi latensinya tetap stabil di bawah beban paralel dan database ini menawarkan keunggulan integrasi data relasional. LanceDB cepat pada beban ringan, tetapi latensinya naik cukup besar ketika pengguna bertambah. SQLite memadai untuk skenario pengguna tunggal, namun performanya menurun tajam di bawah beban konkuren sehingga kurang sesuai untuk produksi. Pinecone menjadi database paling lambat pada pengujian ini dengan retrieval mean 752.27 ms dan satu outlier total mendekati 60 detik, tetapi tetap relevan untuk kebutuhan layanan terkelola.
+
+Dari sisi kualitas, keenam database menghasilkan skor DeepEval yang berdekatan karena menggunakan model embedding yang sama. Hal ini menunjukkan bahwa dalam pengujian ini kualitas lebih dipengaruhi oleh model embedding daripada oleh database, sehingga keputusan pemilihan database dapat difokuskan pada kecepatan dan skalabilitas. Kesimpulan analitis dari bab ini adalah bahwa konfigurasi terbaik tidak bersifat tunggal, tetapi untuk kombinasi kecepatan, skalabilitas corpus, dan skalabilitas konkuren, ChromaDB dan Qdrant menjadi pilihan paling kuat, dengan \PgVec{} sebagai alternatif seimbang ketika integrasi data relasional dibutuhkan.
+
 \section{Keterbatasan Pengujian}
 \label{sec:keterbatasanpengujian}
 
@@ -1069,14 +1155,42 @@ Ketiga, pengujian skalabilitas dilakukan pada rentang terbatas, yaitu corpus hin
 
 Keempat, seluruh kueri pada benchmark utama merupakan kueri \textit{answerable}. Pengujian \textit{no-answer} belum tersedia, sehingga kemampuan sistem untuk menolak pertanyaan di luar cakupan \textit{knowledge base} belum dapat disimpulkan. Kelima, hasil Pinecone dipengaruhi oleh latensi jaringan karena database berjalan sebagai layanan cloud, sehingga hasilnya dapat berubah apabila region layanan, koneksi internet, atau kelas layanan yang digunakan berbeda.
 
-\section{Pembahasan}
-\label{sec:pembahasanbabempat}
+\section{Rekomendasi untuk Chatbot RAG ITS}
+\label{sec:rekomendasichatbotits}
 
-Secara umum, ChromaDB dan Qdrant merupakan database dengan performa terbaik pada pengujian ini. ChromaDB mencatat retrieval mean terendah sebesar 110.36 ms, sedangkan Qdrant mencatat total median terendah sebesar 3970.85 ms. Keduanya juga paling stabil terhadap pertumbuhan corpus dan paling skalabel pada pengujian pengguna konkuren, dengan throughput mencapai 29.0 dan 26.7 rps tanpa error pada lima pengguna. Hal ini menunjukkan bahwa database berbasis indeks ANN lokal sangat sesuai untuk sistem helpdesk yang menuntut latensi rendah sekaligus kesiapan menghadapi pertumbuhan data dan beban pengguna.
+Berdasarkan keseluruhan hasil pengujian pada bab ini, bagian ini merangkum rekomendasi konkret untuk membangun \textit{chatbot} helpdesk berbasis RAG di lingkungan ITS. Rekomendasi disusun dengan mempertimbangkan karakteristik sistem helpdesk akademik, yaitu jumlah pengguna yang dapat melonjak pada periode tertentu (misalnya masa pendaftaran, pengisian rencana studi, atau batas akhir pengumpulan proposal), corpus dokumen panduan yang terus bertambah, serta kebutuhan jawaban yang cepat dan relevan.
 
-\PgVec{} menunjukkan performa yang kompetitif dan seimbang. Retrieval mean-nya sebesar 260.24 ms memang lebih tinggi daripada kelompok ANN lokal, tetapi latensinya tetap stabil di bawah beban paralel dan database ini menawarkan keunggulan integrasi data relasional. LanceDB cepat pada beban ringan, tetapi latensinya naik cukup besar ketika pengguna bertambah. SQLite memadai untuk skenario pengguna tunggal, namun performanya menurun tajam di bawah beban konkuren sehingga kurang sesuai untuk produksi. Pinecone menjadi database paling lambat pada pengujian ini dengan retrieval mean 752.27 ms dan satu outlier total mendekati 60 detik, tetapi tetap relevan untuk kebutuhan layanan terkelola.
+Rekomendasi utama adalah menggunakan ChromaDB atau Qdrant sebagai \textit{vector database} untuk sistem produksi. Kedua database ini memberikan waktu \textit{retrieval} terendah, paling stabil terhadap pertumbuhan corpus hingga 15.631 \textit{chunk}, dan paling skalabel pada beban pengguna konkuren dengan \textit{throughput} tertinggi tanpa kegagalan. Untuk helpdesk yang harus melayani banyak mahasiswa secara bersamaan, kemampuan menangani beban konkuren ini menjadi faktor penentu. ChromaDB unggul tipis pada \textit{retrieval} murni dan kesederhanaan penyiapan, sedangkan Qdrant menawarkan penyaringan metadata yang lebih kaya serta fitur yang lebih lengkap untuk kebutuhan produksi.
 
-Dari sisi kualitas, keenam database menghasilkan skor DeepEval yang berdekatan karena menggunakan model embedding yang sama. Hal ini menunjukkan bahwa dalam pengujian ini kualitas lebih dipengaruhi oleh model embedding daripada oleh database, sehingga keputusan pemilihan database dapat difokuskan pada kecepatan dan skalabilitas. Kesimpulan analitis dari bab ini adalah bahwa konfigurasi terbaik tidak bersifat tunggal, tetapi untuk kombinasi kecepatan, skalabilitas corpus, dan skalabilitas konkuren, ChromaDB dan Qdrant menjadi pilihan paling kuat, dengan \PgVec{} sebagai alternatif seimbang ketika integrasi data relasional dibutuhkan.
+Apabila sistem helpdesk membutuhkan integrasi erat dengan data relasional, misalnya kategori layanan, unit penanggung jawab, tanggal berlaku dokumen, atau hak akses, maka \PgVec{} menjadi pilihan yang seimbang. Latensinya memang lebih tinggi daripada ChromaDB dan Qdrant, tetapi tetap stabil di bawah beban paralel dan memungkinkan penyatuan data relasional dan vektor dalam satu sistem, sehingga menyederhanakan pengembangan fitur lanjutan. Sebaliknya, SQLite tidak disarankan untuk produksi karena performanya menurun tajam pada beban konkuren, meskipun tetap berguna untuk prototipe atau layanan pengguna tunggal. Pinecone dapat dipertimbangkan apabila tim ITS ingin menyerahkan pengelolaan infrastruktur kepada penyedia layanan dan dapat menerima konsekuensi berupa latensi jaringan yang lebih tinggi serta biaya berlangganan.
+
+Dari sisi model, \QwenEmb{} direkomendasikan karena memberikan kualitas \textit{retrieval} yang baik dan mendukung corpus dwibahasa (Indonesia dan Inggris) yang umum pada dokumen ITS. Karena waktu generasi LLM mendominasi lebih dari 85\% total waktu respons, optimasi berikutnya sebaiknya difokuskan pada sisi LLM, seperti penyederhanaan \textit{prompt}, pembatasan panjang jawaban, \textit{caching} jawaban yang sering diminta, dan pemilihan model LLM yang sesuai, bukan pada penggantian database yang sudah cepat. Secara ringkas, konfigurasi yang direkomendasikan untuk \textit{chatbot} helpdesk RAG ITS adalah ChromaDB atau Qdrant dengan model embedding \QwenEmb{} dan model bahasa gemma4:e4b, dengan \PgVec{} sebagai alternatif ketika integrasi data relasional menjadi kebutuhan utama. Tabel \ref{tb:rekomendasiits} merangkum rekomendasi tersebut.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Rekomendasi konfigurasi untuk chatbot RAG ITS}
+  \label{tb:rekomendasiits}
+\begin{tabular}{|p{0.27\textwidth}|p{0.26\textwidth}|p{0.35\textwidth}|}
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Aspek} & \textbf{Rekomendasi} & \textbf{Alasan} \\
+  \hline
+  Database utama (produksi) & ChromaDB atau Qdrant & Retrieval tercepat serta skalabel terhadap corpus dan pengguna konkuren tanpa error. \\
+  \hline
+  Alternatif integrasi relasional & \PgVec{} & Menyatukan data relasional dan vektor, stabil di bawah beban paralel. \\
+  \hline
+  Tidak disarankan untuk produksi & SQLite & Latensi melonjak dan muncul error pada beban konkuren. \\
+  \hline
+  Opsi cloud terkelola & Pinecone & Bebas pengelolaan infrastruktur, dengan latensi lebih tinggi. \\
+  \hline
+  Model embedding & \QwenEmb{} & Kualitas retrieval baik dan mendukung corpus dwibahasa. \\
+  \hline
+  Model LLM & gemma4:e4b & Ringan, dapat berjalan lokal, dan konsisten. \\
+  \hline
+  Fokus optimasi lanjutan & Sisi LLM (prompt, caching) & Generasi LLM mendominasi lebih dari 85\% total waktu respons. \\
+  \hline
+\end{tabular}
+\end{table}
 
 \fussy
 \endgroup

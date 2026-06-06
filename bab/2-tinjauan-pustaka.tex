@@ -34,6 +34,42 @@ Pertanyaan \textit{multi-hop} membutuhkan pengambilan dan penalaran dari berbaga
 
 Relevansi dengan penelitian ini adalah bahwa efektivitas pemfilteran sangat bergantung pada performa \textit{vector database} yang digunakan, sehingga pemilihan arsitektur database yang tepat menjadi krusial untuk mendukung teknik-teknik RAG canggih seperti ini.
 
+\subsection[RAG: A Survey]{\emph{Retrieval-Augmented Generation for Large Language Models: A Survey}}
+\label{subsec:ragsurvey}
+
+Paper ini merupakan tinjauan komprehensif mengenai \textit{Retrieval-Augmented Generation} (RAG) untuk \textit{Large Language Models} yang ditulis oleh Gao dkk. \parencite{gao2024ragsurvey}. Paper ini memetakan perkembangan RAG dan mengelompokkannya menjadi tiga paradigma, yaitu \textit{Naive RAG}, \textit{Advanced RAG}, dan \textit{Modular RAG}.
+
+Tinjauan ini membahas tiga komponen inti RAG, yaitu \textit{retrieval}, \textit{generation}, dan \textit{augmentation}, serta menyoroti teknik optimasi pada tahap \textit{retrieval} seperti pengindeksan, optimasi kueri, dan optimasi embedding. Paper ini juga merangkum tugas, dataset, metrik, dan benchmark evaluasi RAG secara menyeluruh.
+
+Relevansi dengan penelitian ini adalah bahwa tinjauan tersebut menempatkan efisiensi \textit{retrieval} sebagai faktor penting dalam performa RAG. Karena \textit{vector database} merupakan infrastruktur utama pada tahap \textit{retrieval}, penelitian ini melengkapi tinjauan tersebut secara empiris dengan membandingkan pengaruh pemilihan \textit{vector database} terhadap kecepatan respons dan skalabilitas.
+
+\subsection[Benchmarking LLM dalam RAG]{\emph{Benchmarking Large Language Models in Retrieval-Augmented Generation}}
+\label{subsec:rgbbenchmark}
+
+Paper ini, yang ditulis oleh Chen dkk. \parencite{chen2024benchmarkingrag}, melakukan evaluasi sistematis terhadap kemampuan \textit{Large Language Models} pada sistem RAG dengan menyusun \textit{Retrieval-Augmented Generation Benchmark} (RGB) dalam bahasa Inggris dan Mandarin.
+
+RGB menilai empat kemampuan dasar yang dibutuhkan pada RAG, yaitu \textit{noise robustness}, \textit{negative rejection}, \textit{information integration}, dan \textit{counterfactual robustness}. Hasil evaluasi pada enam LLM menunjukkan bahwa model masih mengalami kesulitan, terutama pada \textit{negative rejection} dan \textit{information integration}.
+
+Relevansi dengan penelitian ini terletak pada pendekatan benchmarking yang sistematis untuk mengevaluasi sistem RAG. Penelitian ini menerapkan semangat yang sama, tetapi memfokuskan benchmark pada komponen \textit{vector database}. Selain itu, temuan mengenai \textit{negative rejection} memperkuat pentingnya pengujian \textit{no-answer} yang menjadi salah satu keterbatasan pada penelitian ini.
+
+\subsection[Modular RAG]{\emph{Modular RAG: Transforming RAG Systems into LEGO-like Reconfigurable Frameworks}}
+\label{subsec:modularrag}
+
+Paper ini, yang ditulis oleh Gao dkk. \parencite{gao2024modularrag}, mengusulkan kerangka \textit{Modular RAG} yang menguraikan sistem RAG menjadi modul-modul dan operator yang dapat dikonfigurasi ulang seperti balok LEGO. Pendekatan ini melampaui arsitektur linear \textit{retrieve-then-generate} tradisional.
+
+Modular RAG memperkenalkan mekanisme \textit{routing}, \textit{scheduling}, dan \textit{fusion}, serta mengidentifikasi pola RAG seperti linear, kondisional, \textit{branching}, dan \textit{looping}. Dengan modularitas ini, setiap komponen RAG dapat diganti atau dioptimalkan secara independen.
+
+Relevansi dengan penelitian ini adalah bahwa \textit{vector database} dapat dipandang sebagai salah satu modul yang dapat dikonfigurasi pada sistem RAG. Pemilihan modul \textit{vector database} yang tepat berdasarkan kebutuhan kecepatan dan skalabilitas sejalan dengan filosofi modular tersebut, sehingga hasil penelitian ini dapat menjadi dasar pemilihan modul database pada arsitektur RAG modular.
+
+\subsection[RAG untuk Panduan Klinis]{\emph{Optimization of Hepatological Clinical Guidelines Interpretation by Large Language Models: A Retrieval Augmented Generation-Based Framework}}
+\label{subsec:ragklinis}
+
+Paper ini, yang ditulis oleh Kresevic dkk. \parencite{kresevic2024rag}, menerapkan RAG untuk membantu interpretasi panduan klinis penyakit Hepatitis C oleh \textit{Large Language Models}. Kerangka yang diusulkan menggabungkan RAG, \textit{prompt engineering}, dan pemformatan ulang teks panduan menjadi struktur yang lebih mudah diproses.
+
+Hasil penelitian menunjukkan peningkatan akurasi jawaban dari 43\% menjadi 99\% ketika panduan disajikan sebagai konteks yang terstruktur. Penelitian tersebut menekankan bahwa kualitas data konteks lebih berpengaruh daripada kuantitasnya (\textit{data quality vs data quantity}).
+
+Relevansi dengan penelitian ini adalah bahwa keduanya menerapkan RAG pada domain berbasis dokumen panduan. Jika penelitian tersebut berfokus pada domain medis, penelitian ini berfokus pada domain \textit{helpdesk} akademik di lingkungan kampus ITS. Hal ini menunjukkan bahwa RAG berbasis dokumen panduan relevan untuk berbagai domain, dan infrastruktur \textit{retrieval} yang efisien menjadi kebutuhan bersama yang mendasari pemilihan \textit{vector database}.
+
 \section{Dasar Teori}
 \label{sec:dasarteori}
 
@@ -135,39 +171,39 @@ Fase kelima adalah \textit{pengukuran waktu} oleh sistem benchmark. Pada setiap 
 Dalam penelitian ini, enam jenis arsitektur \textit{vector database} yang akan dibandingkan adalah:
 
 \begin{enumerate}[nolistsep]
-  \item Pinecone (\textit{Managed Cloud Service}):
+  \item ChromaDB (\textit{Self-Hosted}):
 
-        Pinecone adalah layanan \textit{vector database} yang dikelola sepenuhnya (\textit{fully managed}) dan berjalan di \textit{cloud} \parencite{pinecone2024}. Pengguna berinteraksi dengannya melalui API tanpa perlu mengelola infrastruktur server. Arsitektur ini dirancang untuk skalabilitas tinggi dan kemudahan penggunaan, di mana proses seperti \textit{sharding} dan replikasi ditangani secara otomatis oleh penyedia layanan. Namun, pendekatan ini memperkenalkan latensi jaringan sebagai \textit{trade-off} karena data harus ditransfer melalui internet.
-
-        \vspace{2ex}
-
-  \item ChromaDB (\textit{Self-Hosted/In-Memory}):
-
-        ChromaDB adalah \textit{vector database open-source} yang dirancang dengan fokus pada kemudahan penggunaan bagi pengembang \parencite{chromadb2024}. ChromaDB dapat dijalankan dalam berbagai mode, termasuk mode \textit{in-memory} yang sangat cepat untuk prototipe atau skala kecil, maupun sebagai server \textit{client-server} yang di-\textit{hosting} sendiri (\textit{self-hosted}). Pendekatan ini memberikan fleksibilitas penuh kepada pengembang untuk mengelola data dan infrastrukturnya sendiri dengan \textit{overhead} minimal.
-
-        \vspace{2ex}
-
-  \item PostgreSQL dengan Ekstensi pgvector (\textit{Self-Hosted} dengan Docker):
-
-        Ini adalah pendekatan hibrida di mana database relasional populer, PostgreSQL, diperluas kemampuannya untuk menangani data vektor melalui ekstensi bernama pgvector \parencite{pgvector2024}. Arsitektur ini memungkinkan pengguna untuk menyimpan data terstruktur (relasional) dan data vektor dalam satu sistem yang sama. Ini menyederhanakan tumpukan teknologi (\textit{tech stack}) dan memungkinkan kueri yang menggabungkan filter metadata dan pencarian kemiripan vektor secara efisien. Penggunaan Docker mendukung penyediaan lingkungan pengujian yang konsisten dan mudah direplikasi \parencite{DockerDocs}.
+        ChromaDB adalah \textit{vector database open-source} yang dirancang dengan fokus pada kemudahan penggunaan bagi pengembang aplikasi AI \parencite{chromadb2024}. ChromaDB dapat dijalankan dalam mode \textit{in-memory} yang ringan untuk prototipe maupun dalam mode persisten dan \textit{client-server} yang di-\textit{hosting} sendiri. Secara internal, ChromaDB menggunakan indeks HNSW untuk pencarian \textit{Approximate Nearest Neighbor} dan mendukung penyaringan metadata pada hasil pencarian. Karena ringan, mudah diintegrasikan dengan kerangka kerja seperti LangChain, dan tidak bergantung pada layanan eksternal, ChromaDB banyak digunakan untuk pengembangan maupun \textit{deployment} RAG skala kecil hingga menengah. Dalam penelitian ini, ChromaDB dijalankan dengan penyimpanan lokal yang persisten dan mewakili \textit{vector database} lokal yang ringan dengan \textit{overhead} minimal.
 
         \vspace{2ex}
 
   \item Qdrant (\textit{Self-Hosted}):
 
-        Qdrant adalah \textit{vector database open-source} yang ditulis dalam bahasa Rust dan dirancang khusus untuk pencarian kemiripan vektor berperforma tinggi. Qdrant menggunakan indeks HNSW dan dapat dijalankan sebagai layanan lokal melalui kontainer, sehingga cocok untuk skenario \textit{self-hosted} yang menuntut latensi rendah dan skalabilitas pencarian yang baik.
+        Qdrant adalah \textit{vector database open-source} yang ditulis dalam bahasa Rust sehingga menawarkan performa tinggi dan efisiensi memori. Qdrant menggunakan indeks HNSW dan mendukung penyaringan \textit{payload} (metadata) yang terintegrasi langsung dengan proses pencarian (\textit{filterable HNSW}), serta menyediakan fitur seperti kuantisasi vektor untuk menghemat memori. Qdrant dijalankan sebagai layanan tersendiri melalui kontainer dan diakses melalui REST atau gRPC API. Dengan karakteristik tersebut, Qdrant ditujukan untuk skenario \textit{self-hosted} berperforma tinggi yang menuntut latensi rendah, penyaringan kaya, dan skalabilitas pencarian yang baik. Dalam penelitian ini, Qdrant dijalankan sebagai layanan lokal.
 
         \vspace{2ex}
 
   \item LanceDB (\textit{Self-Hosted/Embedded}):
 
-        LanceDB adalah \textit{vector database} berbasis berkas yang bersifat \textit{embedded}, dibangun di atas format kolumnar Lance. LanceDB menyimpan data secara persisten pada penyimpanan lokal tanpa memerlukan server terpisah, sehingga ringan untuk diintegrasikan langsung ke dalam aplikasi, sambil tetap menyediakan indeks pencarian kemiripan vektor.
+        LanceDB adalah \textit{vector database open-source} yang bersifat \textit{embedded} dan dibangun di atas format penyimpanan kolumnar Lance yang berbasis Apache Arrow. LanceDB berjalan di dalam proses aplikasi tanpa server terpisah dan menyimpan data secara persisten pada penyimpanan lokal maupun \textit{object storage}. LanceDB menyediakan indeks pencarian kemiripan vektor serta mendukung penyimpanan data multimodal dan pembuatan versi data. Karena ringan dan tidak memerlukan layanan terpisah, LanceDB cocok diintegrasikan langsung ke dalam aplikasi. Dalam penelitian ini, LanceDB mewakili \textit{vector database} \textit{embedded} berbasis berkas yang tetap menggunakan indeks ANN.
+
+        \vspace{2ex}
+
+  \item PostgreSQL dengan Ekstensi pgvector (\textit{Self-Hosted} dengan Docker):
+
+        Pendekatan ini memperluas kemampuan database relasional populer PostgreSQL agar dapat menyimpan dan mencari data vektor melalui ekstensi bernama pgvector \parencite{pgvector2024}. pgvector menambahkan tipe data vektor beserta operator jarak, serta mendukung indeks ANN seperti IVFFlat dan HNSW. Pendekatan hibrida ini memungkinkan data terstruktur (relasional) dan data vektor disimpan serta dikueri dalam satu sistem, sehingga penyaringan metadata berbasis SQL dapat digabungkan dengan pencarian kemiripan vektor. PostgreSQL juga matang secara operasional dan mendukung transaksi ACID. Dalam penelitian ini, PostgreSQL+pgvector dijalankan menggunakan Docker untuk memastikan konsistensi lingkungan dan kemudahan replikasi \parencite{DockerDocs}, dan mewakili pendekatan database relasional yang diperluas dengan kemampuan vektor.
 
         \vspace{2ex}
 
   \item SQLite (\textit{Self-Hosted/Embedded}):
 
-        SQLite adalah mesin basis data \textit{embedded} yang sangat ringan dan menyimpan seluruh data pada satu berkas. Dengan dukungan penyimpanan dan pencarian vektor, SQLite dapat berfungsi sebagai \textit{vector store} sederhana untuk skenario berskala kecil atau pengguna tunggal. Karena dirancang untuk akses berbasis berkas, kemampuannya menangani akses tulis-baca paralel terbatas, sehingga performanya pada beban konkuren menjadi salah satu aspek yang menarik untuk diuji.
+        SQLite adalah mesin basis data \textit{embedded} yang sangat ringan, tanpa server (\textit{serverless}), dan menyimpan seluruh data dalam satu berkas. SQLite sangat populer karena portabel dan nyaris tanpa konfigurasi. Dengan dukungan ekstensi penyimpanan dan pencarian vektor, SQLite dapat berfungsi sebagai \textit{vector store} sederhana. Namun, berbeda dengan database berbasis indeks ANN khusus, pencarian vektor pada SQLite cenderung mendekati pemindaian menyeluruh sehingga waktunya tumbuh seiring ukuran corpus. Selain itu, mekanisme penguncian pada satu berkas membuat kemampuannya menangani akses tulis-baca paralel terbatas. Dalam penelitian ini, SQLite mewakili \textit{vector store} \textit{embedded} paling sederhana dan menjadi pembanding untuk database tanpa optimasi indeks vektor, sehingga perilakunya pada corpus besar dan beban konkuren menarik untuk diuji.
+
+        \vspace{2ex}
+
+  \item Pinecone (\textit{Managed Cloud Service}):
+
+        Pinecone adalah layanan \textit{vector database} yang dikelola sepenuhnya (\textit{fully managed}) dan berjalan di \textit{cloud} \parencite{pinecone2024}. Pengguna berinteraksi dengannya melalui API tanpa perlu menyediakan, mengonfigurasi, atau memelihara server. Proses operasional seperti pengindeksan, \textit{sharding}, replikasi, dan penskalaan ditangani secara otomatis oleh penyedia, sehingga Pinecone mampu menangani corpus berukuran sangat besar dengan beban operasional minimal. Pinecone bersifat \textit{proprietary} dan menggunakan algoritma pengindeksan ANN yang dioptimalkan di sisi layanan. Kelebihan utamanya adalah kemudahan operasional dan skalabilitas elastis, sedangkan konsekuensinya adalah adanya latensi jaringan, biaya berlangganan, dan ketergantungan pada penyedia. Dalam penelitian ini, Pinecone mewakili kategori \textit{managed cloud service}.
 \end{enumerate}
 
 \subsection{Model Deployment Vector Database}
@@ -199,12 +235,16 @@ Untuk mengatasi keterbatasan ini, RAG mengintegrasikan mekanisme \textit{retriev
 \subsection{Model Gemma}
 \label{subsec:gemma}
 
-Gemma adalah keluarga model bahasa terbuka yang dirancang untuk menjalankan tugas pemahaman dan generasi bahasa dengan kebutuhan komputasi yang relatif lebih ringan dibandingkan model berukuran sangat besar. Dalam penelitian ini, model gemma4:e4b digunakan sebagai LLM yang menghasilkan jawaban akhir pada pipeline RAG. Pemilihan satu model LLM yang sama pada seluruh skenario penting agar perbedaan performa yang diamati lebih dapat dikaitkan dengan database dan model embedding, bukan perubahan kemampuan generasi model bahasa.
+Gemma adalah keluarga model bahasa terbuka (\textit{open weights}) yang dikembangkan oleh Google DeepMind menggunakan teknologi dan riset yang sama dengan model Gemini. Gemma dirancang agar relatif ringan sehingga dapat dijalankan pada perangkat keras \textit{consumer-grade}, termasuk satu GPU, dengan tetap mempertahankan kemampuan pemahaman dan generasi bahasa yang baik. Karena bobotnya terbuka, Gemma dapat dijalankan secara lokal sehingga memberikan kontrol penuh, privasi data, dan kemandirian dari API pihak ketiga. Keluarga Gemma juga menyediakan beberapa ukuran model dan varian yang telah di-\textit{instruction-tune} sehingga sesuai untuk tugas menjawab pertanyaan berbasis konteks seperti pada RAG.
+
+Dalam penelitian ini, model gemma4:e4b digunakan sebagai LLM yang menghasilkan jawaban akhir pada pipeline RAG dan dijalankan secara lokal melalui Ollama. Varian \textit{e4b} merupakan konfigurasi yang dioptimalkan untuk efisiensi dengan jumlah parameter efektif sekitar 4 miliar, sehingga seimbang antara kualitas jawaban dan kebutuhan komputasi pada GPU dengan VRAM terbatas. Model dikonfigurasi dengan temperatur rendah untuk menjaga konsistensi keluaran selama benchmark. Pemilihan satu model LLM yang sama pada seluruh skenario penting agar perbedaan performa yang diamati lebih dapat dikaitkan dengan pemilihan \textit{vector database}, bukan dengan perubahan kemampuan generasi model bahasa.
 
 \subsection{Model Embedding yang Digunakan}
 \label{subsec:modelembeddingdiuji}
 
-Penelitian ini menggunakan model embedding \textit{qwen3-embedding:8b} \parencite{qwen2024}. Model embedding berfungsi mengubah dokumen dan kueri menjadi representasi vektor dalam ruang semantik yang sama. Model embedding ditahan tetap pada seluruh pengujian agar pengaruh pemilihan \textit{vector database} dapat diisolasi sebagai satu-satunya variabel bebas yang berubah. Konsistensi model embedding penting karena pencarian kemiripan hanya valid jika dokumen dan kueri berada pada ruang vektor yang sebanding.
+Penelitian ini menggunakan model embedding \textit{qwen3-embedding:8b} \parencite{qwen2024}, yaitu model \textit{embedding} dari keluarga Qwen3 Embedding yang dikembangkan oleh tim Qwen (Alibaba) dan dibangun di atas fondasi model bahasa Qwen3. Angka \textit{8b} menunjukkan varian dengan 8 miliar parameter, yang merupakan varian terbesar pada keluarga tersebut di samping varian 0,6 miliar dan 4 miliar parameter, sehingga memberikan kualitas representasi yang paling tinggi. Model ini bersifat multibahasa dan mampu menangani teks dalam banyak bahasa, termasuk bahasa Indonesia dan Inggris yang terdapat pada corpus dokumen ITS, serta menghasilkan vektor \textit{embedding} berdimensi tinggi.
+
+Model embedding berfungsi mengubah dokumen dan kueri menjadi representasi vektor dalam ruang semantik yang sama. Sebagai konsekuensi dari ukurannya yang besar, \textit{qwen3-embedding:8b} memberikan kualitas \textit{retrieval} yang tinggi tetapi membutuhkan komputasi yang lebih berat, sehingga proses pembuatan \textit{query embedding} menjadi bagian yang cukup besar dari keseluruhan waktu \textit{retrieval}. Model embedding ditahan tetap pada seluruh pengujian agar pengaruh pemilihan \textit{vector database} dapat diisolasi sebagai satu-satunya variabel bebas yang berubah. Konsistensi model embedding penting karena pencarian kemiripan hanya valid jika dokumen dan kueri berada pada ruang vektor yang sebanding.
 
 \subsection{Framework LangChain}
 \label{subsec:langchain}

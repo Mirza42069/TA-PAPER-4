@@ -31,7 +31,7 @@ Kedua, dilakukan standardisasi dataset dengan menggunakan dokumen \textit{guideb
 
 Ketiga, dilakukan perancangan skenario pengujian dengan menyiapkan serangkaian kueri yang mencakup berbagai jenis pertanyaan yang mungkin diajukan pengguna helpdesk. Kueri ini diacak menggunakan \textit{seed} tetap, yaitu 42, untuk menjamin reprodusibilitas hasil benchmark.
 
-Keempat, dilakukan pengukuran performa dengan mengeksekusi kueri pengujian terhadap keenam sistem secara bergantian dan mencatat metrik waktu dengan presisi milidetik. Setiap skenario utama dijalankan menggunakan 100 kueri dan 5 repetisi, sehingga setiap kombinasi database dan model \textit{embedding} menghasilkan 500 baris data pengukuran.
+Keempat, dilakukan pengukuran performa dengan mengeksekusi kueri pengujian terhadap keenam sistem secara bergantian dan mencatat metrik waktu dengan presisi milidetik. Setiap skenario utama dijalankan menggunakan 100 kueri dan 5 repetisi, sehingga setiap kombinasi database dan model \textit{embedding} menghasilkan 500 baris data pengukuran. Prinsip-prinsip desain eksperimen tersebut dirangkum pada Tabel \ref{tb:bab3desaineksperimen}.
 
 \begin{longtable}{|p{0.20\textwidth}|p{0.70\textwidth}|}
   \caption{Prinsip desain eksperimen}
@@ -59,7 +59,7 @@ Variabel bebas dalam penelitian ini adalah jenis \textit{vector database}, yaitu
 
 Variabel terikat adalah metrik performa sistem. Metrik tersebut mencakup rata-rata waktu \textit{retrieval}, P95 waktu \textit{retrieval}, rata-rata waktu respons total, median waktu respons total, P95 waktu respons total, \textit{throughput} dan \textit{error rate} pada beban konkuren, serta metrik kualitas DeepEval (answer relevancy, faithfulness, contextual relevancy, contextual precision, dan contextual recall). Metrik latensi dan skalabilitas digunakan untuk menilai kecepatan dan kestabilan sistem, sedangkan metrik kualitas digunakan untuk menilai kualitas konteks dan jawaban yang dihasilkan.
 
-Variabel kontrol adalah komponen yang dibuat sama pada seluruh skenario. Variabel ini meliputi dokumen sumber, proses preprocessing, model \textit{embedding} (\QwenEmb{}), nilai Top-K utama, jumlah kueri, jumlah repetisi, model LLM, konfigurasi runtime lokal, dan perangkat keras pengujian. Pengendalian variabel ini penting karena sistem RAG terdiri dari banyak komponen yang saling mempengaruhi.
+Variabel kontrol adalah komponen yang dibuat sama pada seluruh skenario. Variabel ini meliputi dokumen sumber, proses preprocessing, model \textit{embedding} (\QwenEmb{}), nilai Top-K utama, jumlah kueri, jumlah repetisi, model LLM, konfigurasi runtime lokal, dan perangkat keras pengujian. Pengendalian variabel ini penting karena sistem RAG terdiri dari banyak komponen yang saling mempengaruhi. Ringkasan variabel penelitian ditunjukkan pada Tabel \ref{tb:bab3variabelpenelitian}.
 
 \begin{longtable}{|p{0.22\textwidth}|p{0.24\textwidth}|p{0.44\textwidth}|}
   \caption{Variabel penelitian}
@@ -125,7 +125,7 @@ Koneksi internet tetap menjadi faktor penting karena Pinecone berjalan sebagai l
 
 Pengujian benchmark dijalankan pada satu mesin pengujian yang sama. Seluruh proses benchmark dilakukan secara berurutan untuk mengurangi variasi akibat perbedaan kondisi perangkat keras. Layanan lokal seperti ChromaDB, Qdrant, LanceDB, PostgreSQL, dan SQLite dijalankan pada lingkungan yang sama dengan aplikasi benchmark, sedangkan Pinecone diakses melalui API cloud.
 
-Pengujian dijalankan dalam dua sesi benchmark. Sesi pertama menjalankan lima database lokal beserta seluruh fase pengujiannya dengan durasi sekitar 7 jam, sedangkan sesi kedua menjalankan Pinecone dengan durasi sekitar 2 jam. Durasi tersebut mencakup fase \textit{speed test}, sensitivitas Top-K, skalabilitas corpus, pengguna konkuren, dan evaluasi kualitas untuk setiap database.
+Pengujian dijalankan dalam dua sesi benchmark. Sesi pertama menjalankan lima database lokal beserta seluruh fase pengujiannya dengan durasi sekitar 7 jam, sedangkan sesi kedua menjalankan Pinecone dengan durasi sekitar 2 jam. Durasi tersebut mencakup fase \textit{speed test}, sensitivitas Top-K, skalabilitas corpus, pengguna konkuren, dan evaluasi kualitas untuk setiap database. Karakteristik lingkungan eksekusi dirangkum pada Tabel \ref{tb:bab3lingkunganeksekusi}.
 
 \begin{longtable}{|p{0.24\textwidth}|p{0.26\textwidth}|p{0.40\textwidth}|}
   \caption{Karakteristik lingkungan eksekusi}
@@ -149,7 +149,7 @@ Pengujian dijalankan dalam dua sesi benchmark. Sesi pertama menjalankan lima dat
 \subsection{Model dan Framework}
 \label{subsec:modeldanframework}
 
-Sistem RAG menggunakan dua komponen model utama. Komponen pertama adalah LLM gemma4:e4b yang bertugas menghasilkan jawaban akhir. Komponen kedua adalah model \textit{embedding} yang bertugas mengubah teks menjadi vektor. Penelitian ini menggunakan model embedding \QwenEmb{} \parencite{qwen2024} yang ditahan tetap pada seluruh pengujian agar pengaruh database dapat diisolasi.
+Sistem RAG menggunakan dua komponen model utama. Komponen pertama adalah LLM gemma4:e4b yang bertugas menghasilkan jawaban akhir. Komponen kedua adalah model \textit{embedding} yang bertugas mengubah teks menjadi vektor. Penelitian ini menggunakan model embedding \QwenEmb{} \parencite{qwen2024} yang ditahan tetap pada seluruh pengujian agar pengaruh database dapat diisolasi. Spesifikasi model dan framework yang digunakan ditunjukkan pada Tabel \ref{tb:bab3modelspecs}.
 
 \begin{longtable}{|p{0.20\textwidth}|p{0.28\textwidth}|p{0.42\textwidth}|}
   \caption{Spesifikasi model dan framework}
@@ -181,7 +181,7 @@ LangChain digunakan sebagai \textit{orchestration layer} yang menghubungkan komp
 \subsection{Arsitektur Vector Database yang Diuji}
 \label{subsec:arsitekturvdbdiuji}
 
-Penelitian ini menguji enam jenis \textit{vector database} dengan arsitektur dan model deployment yang berbeda untuk memberikan perbandingan yang komprehensif. Keenam database tersebut sengaja dipilih karena mewakili beberapa pendekatan umum dalam implementasi RAG, yaitu database vektor lokal berbasis indeks ANN, database relasional yang diperluas dengan kemampuan vektor, database \textit{embedded} berbasis berkas, serta layanan cloud terkelola.
+Penelitian ini menguji enam jenis \textit{vector database} dengan arsitektur dan model deployment yang berbeda untuk memberikan perbandingan yang komprehensif. Keenam database tersebut sengaja dipilih karena mewakili beberapa pendekatan umum dalam implementasi RAG, yaitu database vektor lokal berbasis indeks ANN, database relasional yang diperluas dengan kemampuan vektor, database \textit{embedded} berbasis berkas, serta layanan cloud terkelola. Perbandingan karakteristik keenam database ditunjukkan pada Tabel \ref{tb:bab3vdbcomparison}.
 
 \begin{longtable}{|p{0.16\textwidth}|p{0.28\textwidth}|p{0.22\textwidth}|p{0.22\textwidth}|}
   \caption{Perbandingan karakteristik vector database}
@@ -217,7 +217,7 @@ Pinecone adalah layanan \textit{vector database} yang dikelola sepenuhnya dan be
 
 Sistem yang dibangun terdiri dari beberapa komponen utama, yaitu modul input dokumen, modul preprocessing, modul embedding, modul penyimpanan vektor, modul retrieval, modul generasi jawaban, dan modul benchmark. Setiap komponen memiliki fungsi yang berbeda, tetapi saling terhubung dalam satu pipeline RAG.
 
-Secara konseptual, alur sistem dimulai dari dokumen sumber yang diekstraksi menjadi teks. Teks kemudian dibagi menjadi beberapa chunk agar dapat diproses oleh model embedding. Setiap chunk dikonversi menjadi vektor dan disimpan ke dalam database. Ketika pengguna mengirim pertanyaan, sistem mengubah pertanyaan tersebut menjadi vektor, mencari chunk yang paling relevan, menyusun konteks, lalu mengirim prompt ke LLM untuk menghasilkan jawaban.
+Secara konseptual, alur sistem dimulai dari dokumen sumber yang diekstraksi menjadi teks. Teks kemudian dibagi menjadi beberapa chunk agar dapat diproses oleh model embedding. Setiap chunk dikonversi menjadi vektor dan disimpan ke dalam database. Ketika pengguna mengirim pertanyaan, sistem mengubah pertanyaan tersebut menjadi vektor, mencari chunk yang paling relevan, menyusun konteks, lalu mengirim prompt ke LLM untuk menghasilkan jawaban. Alur konseptual tersebut diilustrasikan pada Gambar \ref{fig:bab3alurrag}, sedangkan fungsi tiap komponen sistem dirangkum pada Tabel \ref{tb:bab3komponenrag}.
 
 \begin{figure}[!htbp]
   \centering
@@ -303,7 +303,7 @@ Tahap ketiga adalah \textit{chunking}. Dokumen berukuran besar tidak langsung di
 
 Tahap keempat adalah pembuatan embedding. Setiap chunk dikonversi menjadi vektor menggunakan model embedding \QwenEmb{}. Seluruh chunk dan kueri menggunakan model embedding yang sama sehingga representasi dokumen dan pertanyaan berada pada ruang vektor yang konsisten. Konsistensi ini penting karena pencarian kemiripan hanya valid jika dokumen dan kueri berada pada ruang vektor yang sebanding.
 
-Tahap kelima adalah penyimpanan ke database. Setiap vektor disimpan bersama teks chunk dan metadata. Metadata mencakup sumber dokumen, posisi chunk, dan informasi lain yang diperlukan untuk pelacakan hasil retrieval.
+Tahap kelima adalah penyimpanan ke database. Setiap vektor disimpan bersama teks chunk dan metadata. Metadata mencakup sumber dokumen, posisi chunk, dan informasi lain yang diperlukan untuk pelacakan hasil retrieval. Tahapan pipeline ingesti dirangkum pada Tabel \ref{tb:bab3pipelineingesti}.
 
 \begin{longtable}{|p{0.10\textwidth}|p{0.20\textwidth}|p{0.42\textwidth}|p{0.18\textwidth}|}
   \caption{Tahapan pipeline ingesti dokumen}
@@ -333,7 +333,7 @@ Pipeline kueri berjalan ketika sistem menerima pertanyaan pengguna. Pipeline ini
 
 Retriever dikonfigurasi menggunakan pencarian kemiripan semantik dengan parameter Top-K. Pada pengujian utama, Top-K bernilai 5. Artinya, sistem mengambil maksimal lima chunk teratas yang paling mirip secara semantik dengan kueri pengguna. Pada benchmark utama tidak digunakan \textit{score threshold} eksplisit, sehingga evaluasi difokuskan pada lima hasil teratas yang dikembalikan oleh setiap database.
 
-Dokumen yang berhasil diambil kemudian digabungkan menjadi konteks. Konteks ini dimasukkan ke dalam prompt bersama pertanyaan pengguna. LLM gemma4:e4b kemudian menghasilkan jawaban akhir berdasarkan konteks tersebut. Sistem mencatat tiga jenis waktu, yaitu waktu retrieval, waktu generasi LLM, dan total waktu respons.
+Dokumen yang berhasil diambil kemudian digabungkan menjadi konteks. Konteks ini dimasukkan ke dalam prompt bersama pertanyaan pengguna. LLM gemma4:e4b kemudian menghasilkan jawaban akhir berdasarkan konteks tersebut. Sistem mencatat tiga jenis waktu, yaitu waktu retrieval, waktu generasi LLM, dan total waktu respons. Tahapan pipeline kueri RAG dirangkum pada Tabel \ref{tb:bab3pipelinekueri}.
 
 \begin{longtable}{|p{0.12\textwidth}|p{0.24\textwidth}|p{0.42\textwidth}|p{0.12\textwidth}|}
   \caption{Tahapan pipeline kueri RAG}
@@ -480,7 +480,7 @@ Untuk memperjelas urutan eksekusi benchmark, alur lengkap proses pengukuran dita
   \label{fig:bab3alureksekusibenchmark}
 \end{figure}
 
-Pada satu sesi benchmark, \textit{knowledge base} terdiri dari 100 dokumen, sedangkan 100 kueri unik disusun dari 20 dokumen sumber yang menjadi \textit{gold reference}. Dokumen diolah melalui \textit{recursive chunking} dan dikonversi menjadi vektor dengan model \textit{embedding}, kemudian disimpan ke dalam enam \textit{vector database} yang diuji, yaitu ChromaDB, Qdrant, LanceDB, \PgVec{}, dan SQLite secara lokal, serta Pinecone melalui API. Setiap kombinasi (database, kueri, repetisi) menjalankan pencarian semantik dan generasi jawaban melalui LLM gemma4:e4b. Pada tahap Pengujian, sistem mencatat \textit{Retrieval Time}, \textit{LLM Time}, sensitivitas Top-K, skalabilitas corpus, skalabilitas pengguna konkuren, dan kualitas DeepEval, dengan satuan milidetik untuk metrik latensi. Hasil pengukuran kemudian dianalisis untuk menghasilkan rekomendasi pemilihan konfigurasi database dan model \textit{embedding} pada Bab IV.
+Pada satu sesi benchmark, \textit{knowledge base} terdiri dari 100 dokumen, sedangkan 100 kueri unik disusun dari 20 dokumen sumber yang menjadi \textit{gold reference}. Dokumen diolah melalui \textit{recursive chunking} dan dikonversi menjadi vektor dengan model \textit{embedding}, kemudian disimpan ke dalam enam \textit{vector database} yang diuji, yaitu ChromaDB, Qdrant, LanceDB, \PgVec{}, dan SQLite secara lokal, serta Pinecone melalui API. Setiap kombinasi (database, kueri, repetisi) menjalankan pencarian semantik dan generasi jawaban melalui LLM gemma4:e4b. Pada tahap Pengujian, sistem mencatat \textit{Retrieval Time}, \textit{LLM Time}, sensitivitas Top-K, skalabilitas corpus, skalabilitas pengguna konkuren, dan kualitas DeepEval, dengan satuan milidetik untuk metrik latensi. Hasil pengukuran kemudian dianalisis untuk menghasilkan rekomendasi pemilihan konfigurasi database dan model \textit{embedding} pada Bab IV. Parameter konfigurasi benchmark selengkapnya ditunjukkan pada Tabel \ref{tb:bab3benchmarkconfig}.
 
 \begin{longtable}{|p{0.26\textwidth}|p{0.22\textwidth}|p{0.42\textwidth}|}
   \caption{Parameter konfigurasi benchmark}
@@ -518,7 +518,7 @@ Fase analisis berfungsi mengolah data hasil benchmark menjadi insight yang dapat
 
 Analisis statistik deskriptif dilakukan untuk menghitung mean, median, P95, minimum, maksimum, dan variasi antar repetisi. Mean digunakan untuk melihat performa rata-rata. Median digunakan untuk melihat kondisi umum yang lebih tahan terhadap outlier. P95 digunakan untuk melihat \textit{tail latency}, yaitu kondisi lambat yang dialami sebagian kecil kueri tetapi penting dalam pengalaman pengguna.
 
-Analisis komparatif dilakukan dengan membandingkan performa keenam database pada setiap model embedding. Perbandingan mencakup waktu retrieval rata-rata, waktu total median, P95 total, skalabilitas corpus dan pengguna konkuren, serta kualitas DeepEval. Hasilnya kemudian digunakan untuk menyusun rekomendasi pemilihan database berdasarkan kebutuhan penggunaan.
+Analisis komparatif dilakukan dengan membandingkan performa keenam database pada setiap model embedding. Perbandingan mencakup waktu retrieval rata-rata, waktu total median, P95 total, skalabilitas corpus dan pengguna konkuren, serta kualitas DeepEval. Hasilnya kemudian digunakan untuk menyusun rekomendasi pemilihan database berdasarkan kebutuhan penggunaan. Metrik analisis performa yang digunakan dirangkum pada Tabel \ref{tb:bab3analysismetrics}.
 
 \begin{longtable}{|p{0.26\textwidth}|p{0.64\textwidth}|}
   \caption{Metrik analisis performa}
@@ -554,7 +554,7 @@ Output dari fase analisis adalah kesimpulan mengenai database yang memberikan pe
 
 Validasi dalam penelitian ini dilakukan dengan menjaga konsistensi proses dan mencatat hasil benchmark secara terstruktur. Setiap dataset memiliki metadata yang memuat tanggal benchmark, model LLM, model embedding, jumlah kueri unik, jumlah repetisi benchmark, Top-K, dan database yang diuji. Metadata tersebut digunakan untuk memastikan bahwa hasil pada Bab IV dapat ditelusuri kembali ke konfigurasi eksperimen yang digunakan.
 
-Reprodusibilitas dijaga melalui tiga mekanisme. Pertama, daftar kueri diacak menggunakan seed tetap sehingga urutan kueri tidak berubah secara acak pada setiap eksekusi. Kedua, hasil benchmark disimpan dalam file terstruktur yang memuat data ringkasan dan data detail. Ketiga, parameter utama seperti Top-K, jumlah kueri, dan jumlah repetisi dicatat secara eksplisit.
+Reprodusibilitas dijaga melalui tiga mekanisme. Pertama, daftar kueri diacak menggunakan seed tetap sehingga urutan kueri tidak berubah secara acak pada setiap eksekusi. Kedua, hasil benchmark disimpan dalam file terstruktur yang memuat data ringkasan dan data detail. Ketiga, parameter utama seperti Top-K, jumlah kueri, dan jumlah repetisi dicatat secara eksplisit. Strategi validasi dan reprodusibilitas yang diterapkan dirangkum pada Tabel \ref{tb:bab3validasi}.
 
 \begin{longtable}{|p{0.24\textwidth}|p{0.66\textwidth}|}
   \caption{Strategi validasi benchmark}

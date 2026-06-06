@@ -7,7 +7,10 @@
       "Bash(Select-Object Name, PSIsContainer)",
       "Bash(where latexmk *)",
       "Bash(latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex)",
-      "Bash(echo \"EXIT: $?\")"
+      "Bash(echo \"EXIT: $?\")",
+      "Bash(grep -oE \"Overfull \\\\\\\\\\\\\\\\hbox \\\\\\(\\([0-9.]+\\)pt\" main.log)",
+      "Bash(awk -F'[\\(\\)]' '{print $2}')",
+      "Bash(python material/_categorize.py)"
     ]
   }
 }
