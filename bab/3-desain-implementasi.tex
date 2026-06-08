@@ -172,11 +172,11 @@ Sistem RAG menggunakan dua komponen model utama. Komponen pertama adalah LLM gem
   \hline
 \end{longtable}
 
-LLM gemma4:e4b dipilih karena memberikan keseimbangan antara kemampuan generasi bahasa dan kebutuhan komputasi yang masih dapat ditangani oleh GPU \textit{consumer-grade}. Model ini dikonfigurasi dengan temperatur rendah untuk menjaga konsistensi keluaran selama benchmark. Konsistensi ini penting karena variasi respons LLM dapat mempengaruhi waktu generasi dan total respons.
+LLM gemma4:e4b dipilih karena memberikan keseimbangan antara kemampuan generasi bahasa dan kebutuhan komputasi yang masih dapat ditangani oleh GPU \textit{consumer-grade}. Model ini dikonfigurasi dengan temperatur 0.1 untuk menjaga konsistensi keluaran selama benchmark. Konsistensi ini penting karena variasi respons LLM dapat mempengaruhi waktu generasi dan total respons.
 
 Model \QwenEmb{} dipakai pada tahap ingesti data untuk menghasilkan embedding dokumen dan pada tahap kueri untuk menghasilkan embedding pertanyaan pengguna. Dengan demikian, seluruh database menggunakan ruang vektor yang sama dan dataset benchmark merepresentasikan satu konfigurasi embedding yang konsisten dari awal sampai akhir.
 
-LangChain digunakan sebagai \textit{orchestration layer} yang menghubungkan komponen-komponen sistem RAG, termasuk integrasi dengan berbagai database melalui abstraksi \textit{retriever}. Streamlit digunakan untuk membangun antarmuka benchmark yang interaktif, sedangkan Plotly digunakan pada aplikasi benchmark untuk visualisasi hasil awal sebelum hasil tersebut disusun ke dalam laporan.
+LangChain digunakan sebagai \textit{orchestration layer} yang menghubungkan komponen-komponen sistem RAG, termasuk integrasi dengan berbagai database melalui abstraksi \textit{retriever}. Streamlit digunakan untuk membangun antarmuka benchmark yang interaktif \parencite{streamlit2024}, sedangkan Plotly digunakan pada aplikasi benchmark untuk visualisasi hasil awal \parencite{plotly2024} sebelum hasil tersebut disusun ke dalam laporan.
 
 \subsection{Arsitektur Vector Database yang Diuji}
 \label{subsec:arsitekturvdbdiuji}
@@ -396,7 +396,7 @@ Output dari fase ini adalah \textit{raw text documents} yang telah diekstrak dar
 
 Fase preprocessing berfungsi mempersiapkan data agar optimal untuk proses retrieval. Fase ini menggunakan teknik pemecahan teks rekursif untuk membagi dokumen besar menjadi chunk yang lebih kecil dan lebih mudah dikelola.
 
-Proses \textit{text splitting} dilakukan dengan memotong dokumen besar menjadi chunk kecil dengan ukuran yang telah ditentukan. Ukuran chunk dipilih untuk memastikan bahwa setiap segmen cukup panjang untuk mempertahankan konteks semantik, tetapi cukup pendek agar retrieval tetap terarah. Teknik overlap diterapkan dengan menambahkan beberapa karakter yang sama antar chunk untuk menjaga kontinuitas konteks dan mencegah kehilangan informasi di batas chunk.
+Proses \textit{text splitting} dilakukan menggunakan \texttt{RecursiveCharacterTextSplitter} dari LangChain dengan ukuran chunk 500 karakter dan \textit{overlap} 100 karakter. Ukuran chunk dipilih untuk memastikan bahwa setiap segmen cukup panjang untuk mempertahankan konteks semantik, tetapi cukup pendek agar retrieval tetap terarah. Teknik \textit{overlap} sebesar 100 karakter menjaga kontinuitas konteks dan mencegah kehilangan informasi di batas chunk.
 
 Proses cleaning dilakukan untuk normalisasi teks, termasuk penghapusan karakter khusus yang tidak diperlukan, normalisasi spasi berlebih, serta penanganan karakter yang dapat menyebabkan masalah pada fase embedding. Output dari fase ini adalah document chunks yang telah dibersihkan dan siap untuk diubah menjadi embedding.
 
@@ -405,7 +405,7 @@ Proses cleaning dilakukan untuk normalisasi teks, termasuk penghapusan karakter 
 
 Fase embedding berfungsi mengubah chunk teks menjadi representasi numerik yang dapat diproses oleh mesin. Proses ini merupakan inti dari sistem \textit{vector database} karena pencarian semantik dilakukan berdasarkan kedekatan antar vektor.
 
-Pada penelitian ini, embedding dilakukan menggunakan model \QwenEmb{}. Model tersebut menghasilkan vektor untuk chunk dokumen dan kueri pengguna. Dua teks dengan makna yang mirip diharapkan memiliki vektor yang berdekatan dalam ruang vektor berdimensi tinggi.
+Pada penelitian ini, embedding dilakukan menggunakan model \QwenEmb{}. Model tersebut menghasilkan vektor berdimensi 4096 untuk chunk dokumen dan kueri pengguna. Dua teks dengan makna yang mirip diharapkan memiliki vektor yang berdekatan dalam ruang vektor berdimensi tinggi tersebut.
 
 Penggunaan satu model embedding yang ditahan tetap memungkinkan penelitian mengisolasi pengaruh database. Karena seluruh database menerima vektor yang dihasilkan oleh model embedding yang sama, perbedaan waktu retrieval yang teramati dapat dikaitkan dengan karakteristik database dan model deployment-nya, bukan dengan perbedaan model embedding.
 
@@ -504,6 +504,14 @@ Pada satu sesi benchmark, \textit{knowledge base} terdiri dari 100 dokumen, seda
   Database & ChromaDB, Qdrant, LanceDB, \PgVec{}, SQLite, Pinecone & Enam backend yang dibandingkan. \\
   \hline
   Model embedding & \QwenEmb{} & Model embedding yang ditahan tetap pada seluruh pengujian. \\
+  \hline
+  Dimensi vektor embedding & 4096 & Dimensi keluaran \textit{native} \QwenEmb{} tanpa \textit{truncation}. \\
+  \hline
+  Ukuran chunk & 500 karakter & Panjang maksimum tiap potongan; pemotongan memakai \textit{recursive character text splitter}. \\
+  \hline
+  Overlap chunk & 100 karakter & Tumpang tindih antar chunk untuk menjaga kontinuitas konteks. \\
+  \hline
+  Temperatur LLM & 0.1 & Temperatur generasi jawaban gemma4:e4b agar keluaran konsisten. \\
   \hline
 \end{longtable}
 

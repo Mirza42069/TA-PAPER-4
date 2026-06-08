@@ -61,7 +61,7 @@ Metrik yang digunakan pada pengujian ini terdiri dari metrik latensi, metrik ska
   \hline
   Total P95 & Waktu respons total pada persentil ke-95 sebagai indikator \textit{tail latency}. \\
   \hline
-  Throughput & Jumlah kueri yang berhasil dilayani per detik pada pengujian pengguna konkuren. \\
+  Throughput (rps) & Jumlah kueri yang berhasil dilayani per detik (\textit{request per second}, rps) pada pengujian pengguna konkuren. \\
   \hline
   Error rate & Proporsi kueri yang gagal dilayani pada pengujian pengguna konkuren. \\
   \hline
@@ -139,7 +139,7 @@ Pengujian dilakukan pada satu dataset hasil benchmark dengan model \textit{embed
 
 Tabel \ref{tb:metadatadataset} menunjukkan bahwa seluruh database dijalankan pada rancangan pengujian yang sepadan. Seluruh eksekusi benchmark utama berhasil dijalankan, yaitu 500 dari 500 baris hasil untuk setiap database, sehingga tidak ada kegagalan kueri yang perlu dikeluarkan dari analisis utama. Dengan demikian, perbandingan antar database dapat dilakukan secara langsung tanpa bias akibat perbedaan jumlah data yang berhasil.
 
-Evaluasi kualitas dan skalabilitas corpus menggunakan kumpulan dokumen panduan dan dokumen operasional ITS sebagai \textit{knowledge base}. \textit{Knowledge base} ini terdiri dari 100 dokumen dengan total 17.480 \textit{chunk}. Untuk pengujian skalabilitas corpus, jumlah dokumen divariasikan pada lima tingkat, yaitu 20, 40, 60, 80, dan 100 dokumen, yang menghasilkan jumlah \textit{chunk} berbeda sebagaimana ditunjukkan pada Tabel \ref{tb:ukurankorpus}.
+Evaluasi kualitas dan skalabilitas corpus menggunakan kumpulan dokumen panduan dan dokumen operasional ITS sebagai \textit{knowledge base}. Koleksi benchmark utama yang digunakan untuk pengujian kecepatan dan kualitas terdiri dari 100 dokumen dengan total 17.480 \textit{chunk}. Pengujian skalabilitas corpus menggunakan koleksi ingesti tersendiri, dengan jumlah dokumen divariasikan pada lima tingkat, yaitu 20, 40, 60, 80, dan 100 dokumen, yang menghasilkan 984 sampai 15.631 \textit{chunk} sebagaimana ditunjukkan pada Tabel \ref{tb:ukurankorpus}.\footnote{Koleksi skalabilitas corpus merupakan hasil ingesti terpisah, sehingga tingkat 100 dokumennya (15.631 \textit{chunk}) sedikit lebih kecil daripada koleksi benchmark utama (17.480 \textit{chunk}).}
 
 \begingroup
 \footnotesize
@@ -163,7 +163,7 @@ Evaluasi kualitas dan skalabilitas corpus menggunakan kumpulan dokumen panduan d
   \hline
   100 dokumen & 15.631 \\
   \hline
-  Corpus penuh & 17.480 \\
+  Koleksi utama (100 dok) & 17.480 \\
   \hline
 \end{tabular}
 \end{table}
@@ -1031,7 +1031,7 @@ Tabel \ref{tb:taillatency} memperlihatkan bahwa P95 total seluruh database berad
 \section{Analisis Kualitas Retrieval dan Jawaban}
 \label{sec:analisiskualitas}
 
-Kualitas dievaluasi menggunakan kerangka DeepEval pada subset 10 kueri untuk setiap database. Metrik yang digunakan adalah answer relevancy, faithfulness, contextual relevancy, contextual precision, dan contextual recall, dengan rentang nilai 0 sampai 1. Karena seluruh database menggunakan model embedding yang sama (\QwenEmb{}), perbedaan kualitas yang muncul diharapkan kecil dan lebih banyak berasal dari variasi penilaian \textit{LLM judge} pada subset kueri yang kecil. Tabel \ref{tb:deepeval} menampilkan hasil DeepEval.
+Kualitas dievaluasi menggunakan kerangka DeepEval pada subset 10 kueri untuk setiap database. Metrik yang digunakan adalah answer relevancy, faithfulness, contextual relevancy, contextual precision, dan contextual recall, dengan rentang nilai 0 sampai 1. Untuk menjaga konsistensi, jawaban yang dievaluasi dihasilkan pada temperatur 0.1, sedangkan model penilai (\textit{LLM judge}) pada DeepEval dijalankan pada temperatur 0.0. Karena seluruh database menggunakan model embedding yang sama (\QwenEmb{}), perbedaan kualitas yang muncul diharapkan kecil dan lebih banyak berasal dari variasi penilaian \textit{LLM judge} pada subset kueri yang kecil. Tabel \ref{tb:deepeval} menampilkan hasil DeepEval.
 
 \begingroup
 \footnotesize
