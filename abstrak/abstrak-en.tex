@@ -1,0 +1,28 @@
+\begin{center}
+  \large\textbf{ABSTRACT}
+\end{center}
+
+\addcontentsline{toc}{chapter}{ABSTRACT}
+
+\vspace{2ex}
+
+\begingroup
+% Menghilangkan padding
+\setlength{\tabcolsep}{0pt}
+
+\noindent
+\begin{tabularx}{\textwidth}{l >{\centering}m{3em} X}
+  \emph{Name}     & : & \name{}         \\
+
+  \emph{Title}    & : & \engtatitle{}   \\
+
+  \emph{Advisors} & : & 1. \advisor{}   \\
+                  &   & 2. \coadvisor{} \\
+\end{tabularx}
+\endgroup
+
+\emph{A Retrieval-Augmented Generation (RAG)-based helpdesk chatbot requires fast, scalable, and relevant document retrieval in order to generate responsive answers with traceable sources. One important component in this process is the vector database, which stores document vector representations and performs semantic search for user queries. This research analyzes the effect of vector database selection on response speed, scalability, and retrieval quality in a RAG-based helpdesk system.}
+
+\emph{The study compares six vector databases, namely ChromaDB, Qdrant, LanceDB, PostgreSQL with pgvector, SQLite, and Pinecone, under the same RAG system design. The evaluation uses the qwen3-embedding:8b embedding model with the gemma4:e4b language model for answer generation. Experiments cover retrieval time, total response time, Top-K sensitivity, scalability against a corpus of up to 15,631 chunks, scalability against the number of concurrent users, and retrieval and answer quality using the DeepEval framework. The results show that ChromaDB and Qdrant consistently provide the fastest retrieval, the highest stability against corpus growth, and the highest throughput with no failures under concurrent-user testing. In contrast, SQLite degrades sharply under parallel load, while Pinecone is the slowest, with measurements that include network latency as a managed cloud service. DeepEval quality scores across databases are relatively close and show no reliable quality differences between databases on the evaluated query subset. These findings indicate that vector database selection mainly affects speed and scalability, while no database-level quality differences were observed under the fixed embedding configuration.}
+
+\emph{Keywords}: \emph{Vector Database}, \emph{Retrieval-Augmented Generation}, \emph{Helpdesk Chatbot}, \emph{Scalability}, ChromaDB, Qdrant.

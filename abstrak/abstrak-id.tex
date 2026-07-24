@@ -1,0 +1,28 @@
+\begin{center}
+  \large\textbf{ABSTRAK}
+\end{center}
+
+\addcontentsline{toc}{chapter}{ABSTRAK}
+
+\vspace{2ex}
+
+\begingroup
+% Menghilangkan padding
+\setlength{\tabcolsep}{0pt}
+
+\noindent
+\begin{tabularx}{\textwidth}{l >{\centering}m{2em} X}
+  Nama Mahasiswa    & : & \name{}         \\
+
+  Judul Tugas Akhir & : & \tatitle{}      \\
+
+  Pembimbing        & : & 1. \advisor{}   \\
+                    &   & 2. \coadvisor{} \\
+\end{tabularx}
+\endgroup
+
+Sistem \emph{chatbot helpdesk} berbasis \emph{Retrieval-Augmented Generation} (RAG) membutuhkan proses temu kembali dokumen yang cepat, skalabel, dan relevan agar mampu menghasilkan jawaban yang responsif serta dapat ditelusuri sumbernya. Salah satu komponen penting dalam proses tersebut adalah \emph{vector database}, karena komponen ini menyimpan representasi vektor dokumen dan menjalankan pencarian semantik terhadap pertanyaan pengguna. Penelitian ini bertujuan menganalisis pengaruh pemilihan \emph{vector database} terhadap kecepatan respons, skalabilitas, dan kualitas temu kembali pada sistem RAG untuk domain \emph{helpdesk}.
+
+Penelitian dilakukan dengan membandingkan enam \emph{vector database}, yaitu ChromaDB, Qdrant, LanceDB, PostgreSQL dengan pgvector, SQLite, dan Pinecone, pada rancangan sistem RAG yang sama. Pengujian menggunakan model embedding qwen3-embedding:8b dan model bahasa gemma4:e4b untuk pembangkitan jawaban. Evaluasi mencakup waktu temu kembali, total waktu respons, sensitivitas nilai Top-K, indikasi skalabilitas terhadap ukuran corpus hingga 15.631 \emph{chunk}, skalabilitas terhadap jumlah pengguna konkuren, serta kualitas temu kembali dan jawaban menggunakan kerangka DeepEval. Hasil pengujian menunjukkan bahwa ChromaDB dan Qdrant secara konsisten memberikan temu kembali tercepat, paling stabil terhadap pertumbuhan corpus, serta \emph{throughput} tertinggi tanpa kegagalan pada pengujian pengguna konkuren. Sebaliknya, SQLite menurun tajam di bawah beban paralel, sedangkan Pinecone paling lambat, dengan pengukuran yang mencakup latensi jaringan sebagai layanan cloud. Skor kualitas DeepEval antar database relatif berdekatan dan tidak menunjukkan perbedaan kualitas yang dapat diandalkan antar database pada subset kueri yang dievaluasi. Temuan ini menunjukkan bahwa pemilihan \emph{vector database} terutama memengaruhi kecepatan dan skalabilitas, sedangkan perbedaan kualitas antar database tidak teramati pada konfigurasi model embedding yang ditahan tetap.
+
+Kata Kunci: \emph{Vector Database}, \emph{Retrieval-Augmented Generation}, \emph{Chatbot Helpdesk}, Skalabilitas, ChromaDB, Qdrant.

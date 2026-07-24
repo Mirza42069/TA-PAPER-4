@@ -1,0 +1,294 @@
+\chapter{TINJAUAN PUSTAKA}
+\label{chap:tinjauanpustaka}
+
+\begingroup
+\sloppy
+
+Bab ini berisi tentang landasan teori yang akan membahas tentang beberapa konsep yang menjadi dasar dari tugas akhir. Bab ini juga berisi penelitian terdahulu dan dasar-dasar teori yang berhubungan dengan tugas akhir untuk menunjang pemahaman tentang tugas akhir yang dikerjakan.
+
+\section{Hasil Penelitian Terdahulu}
+\label{sec:hasilpenelitianterdahulu}
+
+\subsection[M-RAG]{\emph{M-RAG: Reinforcing Large Language Model Performance through Retrieval-Augmented Generation with Multiple Partitions}}
+\label{subsec:mrag}
+
+Paper ini memperkenalkan M-RAG, sebuah pendekatan baru untuk \textit{Retrieval-Augmented Generation} (RAG) yang meningkatkan kinerja \textit{Large Language Models} (LLM) dengan mengatur "memori" atau informasi yang relevan dalam database menjadi beberapa partisi \parencite{wang2024mrag}. Penelitian ini dilakukan oleh Wang et al. dari Huawei Technologies.
+
+Metode RAG yang ada saat ini biasanya menyimpan semua memori dalam satu database tunggal. Hal ini dapat menghambat fokus pada memori penting dan berpotensi menimbulkan "\textit{noise}". M-RAG mengatasi masalah ini dengan membagi database menjadi unit-unit partisi, di mana setiap partisi berfungsi sebagai unit dasar untuk eksekusi RAG.
+
+Relevansi dengan penelitian ini adalah bahwa M-RAG menunjukkan pentingnya organisasi data dalam \textit{vector database} untuk meningkatkan performa retrieval. Dengan membagi database menjadi partisi-partisi yang lebih terfokus, sistem dapat mengurangi \textit{noise} dan meningkatkan presisi pencarian semantik, yang menjadi fokus utama dalam perbandingan arsitektur \textit{vector database}. Pendekatan ini memberikan \textit{insight} bahwa cara data diorganisir dan diindeks dalam \textit{vector database} dapat berdampak signifikan terhadap kualitas \textit{retrieval}, dengan peningkatan performa hingga 11\% untuk tugas \textit{text summarization} \parencite{wang2024mrag}.
+
+\subsection[Vector Database Survey]{\emph{A Comprehensive Survey on Vector Database: Storage and Retrieval Technique, Challenge}}
+\label{subsec:vectordbsurvey}
+
+Paper ini adalah tinjauan komprehensif dan terkini tentang \textit{Vector Databases} (VDBs) yang ditulis oleh Ma et al. \parencite{ma2025vectordb}. Paper ini membahas algoritma kunci, metode penyimpanan, dan pengambilan data. Paper ini juga membandingkan sistem VDB yang representatif, menganalisis kompromi desainnya, serta membahas kekuatan, keterbatasan, dan kasus penggunaan tipikalnya.
+
+Lebih lanjut, paper ini mengidentifikasi tantangan-tantangan utama dan menguraikan arah penelitian potensial di masa depan, termasuk peningkatan pengindeksan dan integrasi yang lebih erat dengan \textit{Large Language Models} (LLMs). Tinjauan ini menjadi referensi penting bagi penelitian ini karena memberikan pemahaman mendalam mengenai berbagai arsitektur \textit{vector database} yang akan dibandingkan.
+
+\subsection[Multi-Meta-RAG]{\emph{Multi-Meta-RAG: Improving RAG for Multi-Hop Queries using Database Filtering with LLM-Extracted Metadata}}
+\label{subsec:multimetarag}
+
+Paper ini memperkenalkan metode baru bernama Multi-Meta-RAG untuk meningkatkan \textit{Retrieval-Augmented Generation} (RAG) dalam menjawab pertanyaan \textit{multi-hop} \parencite{poliakov2024multimetarag}. Penelitian ini dilakukan oleh Poliakov dan Shvai dari National University of Kyiv-Mohyla Academy.
+
+Pertanyaan \textit{multi-hop} membutuhkan pengambilan dan penalaran dari berbagai bukti pendukung. Multi-Meta-RAG mengatasi keterbatasan RAG tradisional pada jenis pertanyaan ini dengan menggunakan pemfilteran basis data yang didukung oleh metadata yang diekstraksi oleh LLM.
+
+Relevansi dengan penelitian ini adalah bahwa efektivitas pemfilteran sangat bergantung pada performa \textit{vector database} yang digunakan, sehingga pemilihan arsitektur database yang tepat menjadi krusial untuk mendukung teknik-teknik RAG canggih seperti ini.
+
+\subsection[RAG: A Survey]{\emph{Retrieval-Augmented Generation for Large Language Models: A Survey}}
+\label{subsec:ragsurvey}
+
+Paper ini merupakan tinjauan komprehensif mengenai \textit{Retrieval-Augmented Generation} (RAG) untuk \textit{Large Language Models} yang ditulis oleh Gao dkk. \parencite{gao2024ragsurvey}. Paper ini memetakan perkembangan RAG dan mengelompokkannya menjadi tiga paradigma, yaitu \textit{Naive RAG}, \textit{Advanced RAG}, dan \textit{Modular RAG}.
+
+Tinjauan ini membahas tiga komponen inti RAG, yaitu \textit{retrieval}, \textit{generation}, dan \textit{augmentation}, serta menyoroti teknik optimasi pada tahap \textit{retrieval} seperti pengindeksan, optimasi kueri, dan optimasi embedding. Paper ini juga merangkum tugas, dataset, metrik, dan benchmark evaluasi RAG secara menyeluruh.
+
+Relevansi dengan penelitian ini adalah bahwa tinjauan tersebut menempatkan efisiensi \textit{retrieval} sebagai faktor penting dalam performa RAG. Karena \textit{vector database} merupakan infrastruktur utama pada tahap \textit{retrieval}, penelitian ini melengkapi tinjauan tersebut secara empiris dengan membandingkan pengaruh pemilihan \textit{vector database} terhadap kecepatan respons dan skalabilitas.
+
+\subsection[Benchmarking LLM dalam RAG]{\emph{Benchmarking Large Language Models in Retrieval-Augmented Generation}}
+\label{subsec:rgbbenchmark}
+
+Paper ini, yang ditulis oleh Chen dkk. \parencite{chen2024benchmarkingrag}, melakukan evaluasi sistematis terhadap kemampuan \textit{Large Language Models} pada sistem RAG dengan menyusun \textit{Retrieval-Augmented Generation Benchmark} (RGB) dalam bahasa Inggris dan Mandarin.
+
+RGB menilai empat kemampuan dasar yang dibutuhkan pada RAG, yaitu \textit{noise robustness}, \textit{negative rejection}, \textit{information integration}, dan \textit{counterfactual robustness}. Hasil evaluasi pada enam LLM menunjukkan bahwa model masih mengalami kesulitan, terutama pada \textit{negative rejection} dan \textit{information integration}.
+
+Relevansi dengan penelitian ini terletak pada pendekatan benchmarking yang sistematis untuk mengevaluasi sistem RAG. Penelitian ini menerapkan semangat yang sama, tetapi memfokuskan benchmark pada komponen \textit{vector database}. Selain itu, temuan mengenai \textit{negative rejection} memperkuat pentingnya pengujian \textit{no-answer} yang menjadi salah satu keterbatasan pada penelitian ini.
+
+\subsection[Modular RAG]{\emph{Modular RAG: Transforming RAG Systems into LEGO-like Reconfigurable Frameworks}}
+\label{subsec:modularrag}
+
+Paper ini, yang ditulis oleh Gao dkk. \parencite{gao2024modularrag}, mengusulkan kerangka \textit{Modular RAG} yang menguraikan sistem RAG menjadi modul-modul dan operator yang dapat dikonfigurasi ulang seperti balok LEGO. Pendekatan ini melampaui arsitektur linear \textit{retrieve-then-generate} tradisional.
+
+Modular RAG memperkenalkan mekanisme \textit{routing}, \textit{scheduling}, dan \textit{fusion}, serta mengidentifikasi pola RAG seperti linear, kondisional, \textit{branching}, dan \textit{looping}. Dengan modularitas ini, setiap komponen RAG dapat diganti atau dioptimalkan secara independen.
+
+Relevansi dengan penelitian ini adalah bahwa \textit{vector database} dapat dipandang sebagai salah satu modul yang dapat dikonfigurasi pada sistem RAG. Pemilihan modul \textit{vector database} yang tepat berdasarkan kebutuhan kecepatan dan skalabilitas sejalan dengan filosofi modular tersebut, sehingga hasil penelitian ini dapat menjadi dasar pemilihan modul database pada arsitektur RAG modular.
+
+\subsection[RAG untuk Panduan Klinis]{\emph{Optimization of Hepatological Clinical Guidelines Interpretation by Large Language Models: A Retrieval Augmented Generation-Based Framework}}
+\label{subsec:ragklinis}
+
+Paper ini, yang ditulis oleh Kresevic dkk. \parencite{kresevic2024rag}, menerapkan RAG untuk membantu interpretasi panduan klinis penyakit Hepatitis C oleh \textit{Large Language Models}. Kerangka yang diusulkan menggabungkan RAG, \textit{prompt engineering}, dan pemformatan ulang teks panduan menjadi struktur yang lebih mudah diproses.
+
+Hasil penelitian menunjukkan peningkatan akurasi jawaban dari 43\% menjadi 99\% ketika panduan disajikan sebagai konteks yang terstruktur. Penelitian tersebut menekankan bahwa kualitas data konteks lebih berpengaruh daripada kuantitasnya (\textit{data quality vs data quantity}).
+
+Relevansi dengan penelitian ini adalah bahwa keduanya menerapkan RAG pada domain berbasis dokumen panduan. Jika penelitian tersebut berfokus pada domain medis, penelitian ini berfokus pada domain \textit{helpdesk} akademik di lingkungan kampus ITS. Hal ini menunjukkan bahwa RAG berbasis dokumen panduan relevan untuk berbagai domain, dan infrastruktur \textit{retrieval} yang efisien menjadi kebutuhan bersama yang mendasari pemilihan \textit{vector database}.
+
+\section{Dasar Teori}
+\label{sec:dasarteori}
+
+\subsection{Retrieval-Augmented Generation (RAG)}
+\label{subsec:rag}
+
+RAG adalah sebuah arsitektur AI yang meningkatkan kualitas jawaban dari \textit{Large Language Models} (LLM) dengan cara menyertakan informasi yang relevan dari sumber eksternal \parencite{lewis2020rag}. Alih-alih hanya mengandalkan pengetahuan internalnya, LLM diberikan konteks tambahan yang diambil dari \textit{knowledge base} pada saat itu juga (\textit{real-time}). Proses ini secara signifikan mengurangi kemungkinan halusinasi (jawaban yang tidak faktual) dan memastikan bahwa jawaban yang diberikan selalu relevan dengan data terkini.
+
+Alur kerja RAG dimulai ketika pengguna mengirim kueri, kemudian sistem mencari dokumen relevan dari \textit{vector database}. Dokumen tersebut digabungkan dengan kueri asli menjadi sebuah \textit{prompt}, dan \textit{prompt} lengkap dikirim ke LLM untuk menghasilkan jawaban akhir.
+
+\subsection{Vector Database}
+\label{subsec:vectordatabase}
+
+\textit{Vector Database} adalah sistem basis data yang dirancang khusus untuk menyimpan, mengelola, dan mencari data dalam bentuk vektor berdimensi tinggi, yang dikenal sebagai \textit{embedding} \parencite{ma2025vectordb}. Berbeda dengan database tradisional yang mencari berdasarkan teks atau nilai eksak, \textit{vector database} mencari berdasarkan "kemiripan" atau "kedekatan" semantik menggunakan algoritma \textit{Approximate Nearest Neighbor} (ANN).
+
+Kemampuannya untuk menemukan data yang mirip secara kontekstual dengan sangat cepat menjadikannya komponen fundamental dalam sistem RAG \parencite{li2025ragedu}. Performa \textit{vector database}, terutama dalam hal \textit{query latency} dan skalabilitas, secara langsung memengaruhi pengalaman pengguna dan kapasitas sistem. Berbagai teknik pengindeksan dan strategi \textit{storage} telah dikembangkan untuk mengoptimalkan pencarian kemiripan vektor, termasuk algoritma \textit{Approximate Nearest Neighbor} (ANN) yang menjadi tulang punggung operasi \textit{vector database} modern \parencite{ma2025vectordb}.
+
+\subsection{Embedding dan Pencarian Semantik}
+\label{subsec:embeddingsemanticsearch}
+
+\textit{Embedding} adalah representasi numerik dari teks, dokumen, atau kueri dalam bentuk vektor berdimensi tinggi. Representasi ini dibuat agar teks yang memiliki makna mirip berada pada posisi yang berdekatan di ruang vektor. Dalam sistem RAG, dokumen sumber dan pertanyaan pengguna tidak dibandingkan hanya berdasarkan kesamaan kata, tetapi berdasarkan kedekatan makna yang dihitung melalui vektor embedding.
+
+\textit{Embedding model} adalah model yang bertugas mengubah teks menjadi embedding. Pada tahap ingesti, model ini mengubah potongan dokumen menjadi \textit{document embedding}. Pada tahap kueri, model yang sama mengubah pertanyaan pengguna menjadi \textit{query embedding}. Kedua jenis embedding tersebut harus dibuat oleh model yang sama agar berada pada ruang vektor yang sebanding.
+
+\textit{Semantic search} adalah proses pencarian berdasarkan kemiripan makna antara query embedding dan document embedding. Sistem menghitung skor kemiripan, kemudian mengambil dokumen dengan skor terbaik. Dalam penelitian ini, proses tersebut digunakan untuk memilih potongan dokumen yang paling relevan sebelum dikirim ke LLM sebagai konteks jawaban.
+
+Beberapa istilah penting dalam proses embedding dan pencarian semantik adalah sebagai berikut:
+
+\begin{enumerate}[nolistsep]
+  \item \textit{Corpus}: kumpulan dokumen yang menjadi basis pengetahuan sistem.
+  \item \textit{Chunk}: potongan kecil dari dokumen sumber yang dibuat agar retrieval lebih terarah dan konteks yang diberikan kepada LLM tidak terlalu besar.
+  \item \textit{Query}: pertanyaan atau masukan pengguna yang digunakan untuk mencari dokumen relevan.
+  \item \textit{Top-K}: jumlah maksimum dokumen teratas yang diambil dari hasil pencarian semantik. Jika Top-K bernilai 5, sistem mengambil sampai lima dokumen dengan skor kemiripan terbaik.
+  \item \textit{Similarity Score}: nilai yang menunjukkan tingkat kemiripan antara query embedding dan document embedding. Semakin tinggi skor, semakin besar kemungkinan dokumen tersebut relevan terhadap kueri.
+\end{enumerate}
+
+\subsection{Ukuran Kemiripan Vektor}
+\label{subsec:ukurankemiripan}
+
+Pencarian semantik pada \textit{vector database} bergantung pada ukuran kemiripan (\textit{similarity measure}) yang menyatakan seberapa dekat dua vektor pada ruang berdimensi tinggi. Tiga ukuran yang paling umum digunakan adalah \textit{cosine similarity}, \textit{inner product} (\textit{dot product}), dan jarak Euclidean \parencite{ma2025vectordb}.
+
+\textit{Cosine similarity} mengukur kosinus sudut antara dua vektor sehingga hanya memperhatikan arah, bukan besarnya (\textit{magnitude}). Untuk dua vektor $\mathbf{a}$ dan $\mathbf{b}$ berdimensi $n$, nilainya dihitung dengan Persamaan \ref{eq:cosine}.
+\begin{equation}
+  \mathrm{sim}_{\cos}(\mathbf{a}, \mathbf{b}) = \frac{\mathbf{a} \cdot \mathbf{b}}{\|\mathbf{a}\|\,\|\mathbf{b}\|} = \frac{\sum_{i=1}^{n} a_i b_i}{\sqrt{\sum_{i=1}^{n} a_i^2}\,\sqrt{\sum_{i=1}^{n} b_i^2}}
+  \label{eq:cosine}
+\end{equation}
+Nilainya berada pada rentang $-1$ sampai $1$; nilai yang mendekati $1$ menandakan arah makna yang sangat mirip. Ukuran ini banyak dipakai pada pencarian teks karena tahan terhadap perbedaan panjang dokumen.
+
+\textit{Inner product} menjumlahkan hasil kali komponen kedua vektor seperti pada Persamaan \ref{eq:dot}. Ukuran ini memperhitungkan besar vektor, sehingga ketika seluruh vektor dinormalisasi panjangnya, hasilnya setara dengan \textit{cosine similarity}.
+\begin{equation}
+  \mathrm{sim}_{\mathrm{dot}}(\mathbf{a}, \mathbf{b}) = \mathbf{a} \cdot \mathbf{b} = \sum_{i=1}^{n} a_i b_i
+  \label{eq:dot}
+\end{equation}
+
+Jarak Euclidean mengukur jarak garis lurus antara dua titik vektor seperti pada Persamaan \ref{eq:euclidean}. Berbeda dengan dua ukuran sebelumnya, nilai yang lebih kecil justru menandakan kemiripan yang lebih tinggi.
+\begin{equation}
+  d(\mathbf{a}, \mathbf{b}) = \sqrt{\sum_{i=1}^{n} (a_i - b_i)^2}
+  \label{eq:euclidean}
+\end{equation}
+
+Pemilihan ukuran kemiripan memengaruhi struktur indeks dan hasil pencarian. Pada penelitian ini, pencarian dilakukan menggunakan ukuran kemiripan bawaan masing-masing \textit{vector database} dengan model embedding yang sama, sehingga perbandingan antar database tetap adil.
+
+\subsection{Algoritma Approximate Nearest Neighbor (ANN)}
+\label{subsec:annteori}
+
+Pencarian kemiripan dapat dilakukan secara \textit{exact} maupun \textit{approximate}. Pada pencarian \textit{exact nearest neighbor} (sering disebut \textit{flat} atau \textit{brute-force}), sistem menghitung kemiripan kueri terhadap seluruh vektor pada corpus lalu memilih yang terbaik. Pendekatan ini memberikan hasil paling akurat, tetapi biaya komputasinya tumbuh linear terhadap jumlah vektor $N$, yaitu berkompleksitas $O(N)$ per kueri, sehingga menjadi lambat ketika corpus membesar \parencite{ma2025vectordb}.
+
+\textit{Approximate Nearest Neighbor} (ANN) mengatasi keterbatasan tersebut dengan menukar sedikit akurasi (\textit{recall}) demi peningkatan kecepatan yang besar. Algoritma ANN membangun struktur indeks yang memungkinkan pencarian sub-linear, sehingga waktu pencarian tumbuh jauh lebih lambat daripada pertumbuhan corpus. Dua keluarga algoritma ANN yang banyak digunakan adalah pendekatan berbasis graf dan pendekatan berbasis klaster atau kuantisasi \parencite{ma2025vectordb}.
+
+Pendekatan berbasis graf yang paling populer adalah \textit{Hierarchical Navigable Small World} (HNSW). HNSW menyusun graf berlapis di mana setiap simpul terhubung ke tetangga terdekatnya, lalu pencarian dilakukan dengan menelusuri graf dari lapisan teratas yang renggang menuju lapisan bawah yang rapat, sehingga waktu pencarian mendekati logaritmik terhadap jumlah vektor. Pendekatan berbasis klaster seperti \textit{Inverted File} (IVF) membagi ruang vektor menjadi sejumlah klaster, kemudian membatasi pencarian hanya pada beberapa klaster yang paling relevan dengan kueri. Kedua pendekatan memiliki pertukaran antara kecepatan, kebutuhan memori, dan \textit{recall}.
+
+Konsep ini menjadi dasar penting untuk memahami perbedaan skalabilitas antar database pada Bab IV. Database yang menggunakan indeks ANN seperti HNSW diharapkan mempertahankan waktu retrieval yang relatif stabil ketika corpus membesar, sedangkan database tanpa indeks ANN khusus akan cenderung mendekati perilaku pemindaian linear yang waktunya tumbuh seiring ukuran corpus.
+
+\subsection{Strategi Chunking Dokumen}
+\label{subsec:chunkingteori}
+
+\textit{Chunking} adalah proses membagi dokumen menjadi potongan-potongan (\textit{chunk}) yang lebih kecil sebelum dikonversi menjadi vektor. Ukuran chunk memengaruhi kualitas retrieval. Chunk yang terlalu besar dapat mencampur beberapa topik sehingga vektornya menjadi kurang fokus dan konteks yang dikirim ke LLM menjadi panjang. Sebaliknya, chunk yang terlalu kecil dapat memutus konteks sehingga informasi penting terpisah pada potongan yang berbeda \parencite{li2025ragedu}.
+
+Untuk menjaga kontinuitas konteks, antar chunk biasanya diberi \textit{overlap}, yaitu sebagian teks yang sama diulang pada batas potongan. Teknik \textit{recursive chunking} membagi teks secara bertingkat mengikuti pembatas alami seperti paragraf dan kalimat agar potongan tetap utuh secara makna. Pada penelitian ini, strategi chunking dibuat seragam untuk seluruh database agar perbedaan performa tidak berasal dari perbedaan cara pemotongan dokumen.
+
+\subsection{Cara Kerja Sistem RAG}
+\label{subsec:carakerjarag}
+
+Subbab ini menjelaskan bagaimana komponen-komponen yang telah diuraikan sebelumnya, yaitu RAG, \textit{vector database}, dan \textit{embedding}, bekerja bersama menjadi satu sistem yang utuh. Pemahaman alur kerja ini menjadi dasar bagi rancangan implementasi dan benchmark yang dibahas pada Bab III, sehingga setiap pengukuran pada Bab IV dapat dikaitkan dengan komponen yang berperan.
+
+Fase pertama adalah \textit{ingesti dokumen}. Sistem memuat dokumen sumber dalam format PDF, lalu mengekstraksi isi tekstual setiap halaman beserta metadata seperti nama dokumen dan nomor halaman. Teks hasil ekstraksi kemudian dibersihkan dari karakter dan spasi berlebih agar bentuknya konsisten. Setelah itu, dokumen dibagi menjadi \textit{chunk} berukuran lebih kecil dengan \textit{overlap} agar konteks tetap terjaga pada batas potongan. Setiap chunk dikonversi menjadi vektor menggunakan model \textit{embedding}, kemudian disimpan ke dalam \textit{vector database} bersama teks chunk dan metadata sumbernya. Fase ini menentukan kualitas dasar sistem karena chunk dan vektor yang dihasilkan menjadi basis pencarian semua kueri berikutnya.
+
+Fase kedua adalah \textit{indexing} di sisi database. Setelah vektor dimasukkan, sebagian besar database menyusun struktur indeks \textit{Approximate Nearest Neighbor} (ANN) untuk mempercepat pencarian kemiripan. Pinecone mengelola proses ini secara otomatis pada layanan cloud, PostgreSQL dengan pgvector membangun indeks ANN seperti IVFFlat atau HNSW pada tabel relasional yang menyimpan kolom vektor, sedangkan ChromaDB, Qdrant, dan LanceDB membangun indeks pencarian kemiripan secara lokal pada penyimpanan persisten. Sebaliknya, SQLite tidak menggunakan indeks ANN khusus sehingga pencariannya cenderung mendekati pemindaian linear seiring bertambahnya data. Perbedaan mekanisme indeks ini menjadi salah satu penyebab perbedaan waktu \textit{retrieval} dan karakteristik skalabilitas yang teramati antar database, walaupun data sumber dan model embedding yang digunakan identik.
+
+Fase ketiga adalah \textit{kueri dan pencarian semantik}. Ketika pengguna mengirim pertanyaan, sistem mengubah pertanyaan tersebut menjadi \textit{query embedding} menggunakan model yang sama dengan tahap ingesti. Konsistensi model embedding penting karena pencarian kemiripan hanya valid jika dokumen dan kueri berada pada ruang vektor yang sebanding. Database kemudian melakukan \textit{similarity search} berdasarkan ukuran kemiripan seperti \textit{cosine similarity} atau \textit{inner product}, lalu mengembalikan Top-K chunk dengan skor kemiripan tertinggi. Pada penelitian ini, Top-K utama bernilai lima, sehingga sistem selalu mengambil maksimal lima chunk teratas untuk setiap kueri.
+
+Fase keempat adalah \textit{prompt assembly} dan \textit{generasi jawaban}. Chunk hasil retrieval digabungkan menjadi satu blok konteks, kemudian ditempelkan pada \textit{prompt template} bersama pertanyaan pengguna. Prompt lengkap tersebut dikirim ke LLM gemma4:e4b yang dijalankan melalui Ollama secara lokal. LLM kemudian menghasilkan jawaban berbasis konteks yang diberikan, bukan sepenuhnya berbasis pengetahuan internalnya. Dengan demikian, jawaban yang dihasilkan lebih terikat pada dokumen sumber dan risiko \textit{hallucination} dapat ditekan dibandingkan menggunakan LLM tanpa retrieval.
+
+Fase kelima adalah \textit{pengukuran waktu} oleh sistem benchmark. Pada setiap kueri, sistem mencatat tiga jenis waktu, yaitu \textit{retrieval time} (mencakup pembuatan query embedding, komunikasi ke database, similarity search, dan pengembalian dokumen), \textit{LLM generation time} (waktu dari penerimaan konteks sampai jawaban selesai dihasilkan), dan \textit{total response time} (jumlah keduanya). Pengukuran ini diulang pada seluruh kombinasi database, model embedding, dan repetisi yang ditentukan, lalu hasilnya diagregasi menjadi metrik seperti rata-rata, median, P95, minimum, dan maksimum. Khusus untuk Pinecone, \textit{retrieval time} juga mencakup latensi jaringan karena database diakses melalui layanan cloud, sehingga hasilnya merepresentasikan pengalaman pengguna nyata ketika menggunakan layanan tersebut.
+
+\subsection{Arsitektur Vector Database yang Diuji}
+\label{subsec:arsitekturvectordatabase}
+
+Dalam penelitian ini, enam jenis arsitektur \textit{vector database} yang akan dibandingkan adalah:
+
+\begin{enumerate}[nolistsep]
+  \item ChromaDB (\textit{Self-Hosted}):
+
+        ChromaDB adalah \textit{vector database open-source} yang dirancang dengan fokus pada kemudahan penggunaan bagi pengembang aplikasi AI \parencite{chromadb2024}. ChromaDB dapat dijalankan dalam mode \textit{in-memory} yang ringan untuk prototipe maupun dalam mode persisten dan \textit{client-server} yang di-\textit{hosting} sendiri. Secara internal, ChromaDB menggunakan indeks HNSW untuk pencarian \textit{Approximate Nearest Neighbor} dan mendukung penyaringan metadata pada hasil pencarian. Karena ringan, mudah diintegrasikan dengan kerangka kerja seperti LangChain, dan tidak bergantung pada layanan eksternal, ChromaDB banyak digunakan untuk pengembangan maupun \textit{deployment} RAG skala kecil hingga menengah. Dalam penelitian ini, ChromaDB dijalankan dengan penyimpanan lokal yang persisten dan mewakili \textit{vector database} lokal yang ringan dengan \textit{overhead} minimal.
+
+        \vspace{2ex}
+
+  \item Qdrant (\textit{Self-Hosted}):
+
+        Qdrant adalah \textit{vector database open-source} yang ditulis dalam bahasa Rust sehingga menawarkan performa tinggi dan efisiensi memori \parencite{qdrant2024}. Qdrant menggunakan indeks HNSW dan mendukung penyaringan \textit{payload} (metadata) yang terintegrasi langsung dengan proses pencarian (\textit{filterable HNSW}), serta menyediakan fitur seperti kuantisasi vektor untuk menghemat memori. Qdrant dijalankan sebagai layanan tersendiri melalui kontainer dan diakses melalui REST atau gRPC API. Dengan karakteristik tersebut, Qdrant ditujukan untuk skenario \textit{self-hosted} berperforma tinggi yang menuntut latensi rendah, penyaringan kaya, dan skalabilitas pencarian yang baik. Dalam penelitian ini, Qdrant dijalankan sebagai layanan lokal.
+
+        \vspace{2ex}
+
+  \item LanceDB (\textit{Self-Hosted/Embedded}):
+
+        LanceDB adalah \textit{vector database open-source} yang bersifat \textit{embedded} dan dibangun di atas format penyimpanan kolumnar Lance yang berbasis Apache Arrow \parencite{lancedb2024}. LanceDB berjalan di dalam proses aplikasi tanpa server terpisah dan menyimpan data secara persisten pada penyimpanan lokal maupun \textit{object storage}. LanceDB menyediakan indeks pencarian kemiripan vektor serta mendukung penyimpanan data multimodal dan pembuatan versi data. Karena ringan dan tidak memerlukan layanan terpisah, LanceDB cocok diintegrasikan langsung ke dalam aplikasi. Dalam penelitian ini, LanceDB mewakili \textit{vector database} \textit{embedded} berbasis berkas yang tetap menggunakan indeks ANN.
+
+        \vspace{2ex}
+
+  \item PostgreSQL dengan Ekstensi pgvector (\textit{Self-Hosted} dengan Docker):
+
+        Pendekatan ini memperluas kemampuan database relasional populer PostgreSQL agar dapat menyimpan dan mencari data vektor melalui ekstensi bernama pgvector \parencite{pgvector2024}. pgvector menambahkan tipe data vektor beserta operator jarak, serta mendukung indeks ANN seperti IVFFlat dan HNSW. Pendekatan hibrida ini memungkinkan data terstruktur (relasional) dan data vektor disimpan serta dikueri dalam satu sistem, sehingga penyaringan metadata berbasis SQL dapat digabungkan dengan pencarian kemiripan vektor. PostgreSQL juga matang secara operasional dan mendukung transaksi ACID. Dalam penelitian ini, PostgreSQL+pgvector dijalankan menggunakan Docker untuk memastikan konsistensi lingkungan dan kemudahan replikasi \parencite{DockerDocs}, dan mewakili pendekatan database relasional yang diperluas dengan kemampuan vektor.
+
+        \vspace{2ex}
+
+  \item SQLite (\textit{Self-Hosted/Embedded}):
+
+        SQLite adalah mesin basis data \textit{embedded} yang sangat ringan, tanpa server (\textit{serverless}), dan menyimpan seluruh data dalam satu berkas \parencite{sqlite2024}. SQLite sangat populer karena portabel dan nyaris tanpa konfigurasi. Pada penelitian ini, vektor \textit{embedding} disimpan sebagai data biner di dalam SQLite dan pencarian kemiripan dihitung pada tingkat aplikasi, sehingga SQLite berfungsi sebagai \textit{vector store} sederhana. Karena tidak menggunakan indeks ANN khusus, pencarian vektor pada konfigurasi ini cenderung mendekati pemindaian menyeluruh sehingga waktunya tumbuh seiring ukuran corpus. Selain itu, mekanisme penguncian pada satu berkas membuat kemampuannya menangani akses tulis-baca paralel terbatas. Dalam penelitian ini, SQLite mewakili \textit{vector store} \textit{embedded} paling sederhana dan menjadi pembanding untuk database tanpa optimasi indeks vektor, sehingga perilakunya pada corpus besar dan beban konkuren menarik untuk diuji.
+
+        \vspace{2ex}
+
+  \item Pinecone (\textit{Managed Cloud Service}):
+
+        Pinecone adalah layanan \textit{vector database} yang dikelola sepenuhnya (\textit{fully managed}) dan berjalan di \textit{cloud} \parencite{pinecone2024}. Pengguna berinteraksi dengannya melalui API tanpa perlu menyediakan, mengonfigurasi, atau memelihara server. Proses operasional seperti pengindeksan, \textit{sharding}, replikasi, dan penskalaan ditangani secara otomatis oleh penyedia, sehingga Pinecone mampu menangani corpus berukuran sangat besar dengan beban operasional minimal. Pinecone bersifat \textit{proprietary} dan menggunakan algoritma pengindeksan ANN yang dioptimalkan di sisi layanan. Kelebihan utamanya adalah kemudahan operasional dan skalabilitas elastis, sedangkan konsekuensinya adalah adanya latensi jaringan, biaya berlangganan, dan ketergantungan pada penyedia. Dalam penelitian ini, Pinecone mewakili kategori \textit{managed cloud service}.
+\end{enumerate}
+
+\subsection{Model Deployment Vector Database}
+\label{subsec:modeldeployment}
+
+Selain perbedaan algoritma indeks, \textit{vector database} juga berbeda pada model \textit{deployment}-nya, yaitu cara database dijalankan dan diakses. Model \textit{deployment} ini berpengaruh langsung terhadap latensi, kemampuan menangani beban paralel, dan kebutuhan pengelolaan \parencite{ma2025vectordb}. Tiga model \textit{deployment} yang relevan pada penelitian ini adalah sebagai berikut.
+
+\begin{enumerate}[nolistsep]
+  \item \textit{Embedded}: database berjalan di dalam proses aplikasi dan menyimpan data pada berkas lokal tanpa server terpisah, seperti SQLite dan LanceDB. Model ini paling sederhana disiapkan dan bebas latensi jaringan, tetapi kemampuannya menangani akses paralel umumnya terbatas.
+
+        \vspace{1ex}
+
+  \item \textit{Self-hosted server}: database berjalan sebagai layanan tersendiri pada lingkungan lokal atau kontainer, seperti ChromaDB, Qdrant, dan PostgreSQL+pgvector. Model ini memberikan kontrol penuh dan mampu melayani banyak permintaan sekaligus, dengan konsekuensi kebutuhan pengelolaan infrastruktur.
+
+        \vspace{1ex}
+
+  \item \textit{Managed cloud service}: database dikelola sepenuhnya oleh penyedia dan diakses melalui API, seperti Pinecone. Model ini menghilangkan beban operasional dan menawarkan skalabilitas, tetapi memperkenalkan latensi jaringan serta ketergantungan pada layanan pihak ketiga.
+\end{enumerate}
+
+Pemahaman ketiga model \textit{deployment} ini penting karena perbedaan latensi yang teramati pada Bab IV tidak hanya berasal dari algoritma indeks, tetapi juga dari cara database diakses, khususnya tambahan latensi jaringan pada model \textit{managed cloud}.
+
+\subsection{Large Language Models (LLM)}
+\label{subsec:llm}
+
+\textit{Large Language Models} (LLM) adalah model bahasa berbasis \textit{transformer} dengan miliaran parameter yang dilatih pada data teks skala besar \parencite{minaee2024llmsurvey}. LLM memiliki kemampuan pemahaman dan generasi bahasa alami yang sangat baik, termasuk \textit{emergent abilities} seperti \textit{in-context learning}, \textit{reasoning}, dan \textit{instruction following}. Namun, LLM menghadapi dua tantangan utama: pengetahuan yang statis (terbatas pada data pelatihan) dan risiko \textit{hallucination} (menghasilkan informasi yang tidak faktual).
+
+Untuk mengatasi keterbatasan ini, RAG mengintegrasikan mekanisme \textit{retrieval} yang memungkinkan LLM mengakses informasi terkini dari sumber eksternal \parencite{lewis2020rag}. Dengan pendekatan ini, LLM tidak hanya mengandalkan pengetahuan yang ter-\textit{encode} dalam parameternya, tetapi juga dapat menyertakan konteks relevan yang diambil secara dinamis dari \textit{knowledge base}. Hal ini meningkatkan akurasi faktual, kesegaran informasi, dan transparansi jawaban yang dihasilkan, menjadikan RAG sangat sesuai untuk aplikasi yang memerlukan informasi yang tepat dan dapat diverifikasi, seperti sistem \textit{helpdesk} \parencite{li2025ragedu}.
+
+\subsection{Model Gemma}
+\label{subsec:gemma}
+
+Gemma adalah keluarga model bahasa terbuka (\textit{open weights}) yang dikembangkan oleh Google DeepMind menggunakan teknologi dan riset yang sama dengan model Gemini \parencite{gemmateam2024}. Gemma dirancang agar relatif ringan sehingga dapat dijalankan pada perangkat keras \textit{consumer-grade}, termasuk satu GPU, dengan tetap mempertahankan kemampuan pemahaman dan generasi bahasa yang baik. Karena bobotnya terbuka, Gemma dapat dijalankan secara lokal sehingga memberikan kontrol penuh, privasi data, dan kemandirian dari API pihak ketiga. Keluarga Gemma juga menyediakan beberapa ukuran model dan varian yang telah di-\textit{instruction-tune} sehingga sesuai untuk tugas menjawab pertanyaan berbasis konteks seperti pada RAG.
+
+Dalam penelitian ini, model gemma4:e4b digunakan sebagai LLM yang menghasilkan jawaban akhir pada pipeline RAG dan dijalankan secara lokal melalui Ollama. Varian \textit{e4b} merupakan konfigurasi yang dioptimalkan untuk efisiensi dengan jumlah parameter efektif sekitar 4 miliar, sehingga seimbang antara kualitas jawaban dan kebutuhan komputasi pada GPU dengan VRAM terbatas. Model dikonfigurasi dengan temperatur 0.1 untuk menjaga konsistensi keluaran selama benchmark. Pemilihan satu model LLM yang sama pada seluruh skenario penting agar perbedaan performa yang diamati lebih dapat dikaitkan dengan pemilihan \textit{vector database}, bukan dengan perubahan kemampuan generasi model bahasa.
+
+\subsection{Model Embedding yang Digunakan}
+\label{subsec:modelembeddingdiuji}
+
+Penelitian ini menggunakan model embedding \textit{qwen3-embedding:8b} \parencite{qwen2025embedding}, yaitu model \textit{embedding} dari keluarga Qwen3 Embedding yang dikembangkan oleh tim Qwen (Alibaba) dan dibangun di atas fondasi model bahasa Qwen3. Angka \textit{8b} menunjukkan varian dengan 8 miliar parameter, yang merupakan varian terbesar pada keluarga tersebut di samping varian 0,6 miliar dan 4 miliar parameter, sehingga memberikan kualitas representasi yang paling tinggi. Model ini bersifat multibahasa dan mampu menangani teks dalam banyak bahasa, termasuk bahasa Indonesia dan Inggris yang terdapat pada corpus dokumen ITS, serta menghasilkan vektor \textit{embedding} berdimensi tinggi, yaitu 4096 dimensi.
+
+Model embedding berfungsi mengubah dokumen dan kueri menjadi representasi vektor dalam ruang semantik yang sama. Sebagai konsekuensi dari ukurannya yang besar, \textit{qwen3-embedding:8b} memberikan kualitas \textit{retrieval} yang tinggi tetapi membutuhkan komputasi yang lebih berat, sehingga proses pembuatan \textit{query embedding} menjadi bagian yang cukup besar dari keseluruhan waktu \textit{retrieval}. Model embedding ditahan tetap pada seluruh pengujian agar pengaruh pemilihan \textit{vector database}, yang mencakup arsitektur database beserta model \textit{deployment}-nya, dapat diisolasi sebagai variabel utama yang berubah. Konsistensi model embedding penting karena pencarian kemiripan hanya valid jika dokumen dan kueri berada pada ruang vektor yang sebanding.
+
+\subsection{Framework LangChain}
+\label{subsec:langchain}
+
+LangChain adalah kerangka kerja (\textit{framework}) orkestrasi \textit{open-source} yang memfasilitasi pengembangan aplikasi yang didukung oleh model bahasa besar. LangChain menyediakan abstraksi modular untuk menghubungkan LLM dengan sumber data eksternal, termasuk berbagai jenis \textit{vector database} \parencite{langchain2024}. Fitur utamanya meliputi manajemen \textit{prompt}, memori percakapan, dan \textit{chains} (rangkaian aksi), yang sangat krusial dalam membangun \textit{pipeline} RAG yang efisien. Dalam konteks aplikasi pendidikan dan \textit{helpdesk}, LangChain memungkinkan pengembang untuk membangun alur kerja yang kompleks mulai dari \textit{ingestion} dokumen hingga generasi jawaban dengan kode yang terstruktur dan mudah dipelihara \parencite{li2025ragedu}.
+
+\subsection{Ollama}
+\label{subsec:ollama}
+
+Ollama adalah platform perangkat lunak yang dirancang untuk menyederhanakan proses menjalankan dan mengelola \textit{Large Language Models} secara lokal pada sistem operasi Linux, macOS, dan Windows. Ollama mengemas model beserta dependensinya ke dalam format bundel yang mudah didistribusikan, mirip dengan konsep kontainerisasi \parencite{ollama2024}. Penggunaan Ollama dalam arsitektur RAG memberikan keuntungan signifikan berupa privasi data yang lebih baik dan latensi yang lebih rendah karena data tidak perlu dikirim ke API publik pihak ketiga. Hal ini sejalan dengan tantangan keamanan dan efisiensi penyimpanan yang diidentifikasi dalam survei \textit{vector database} modern \parencite{ma2025vectordb}, di mana kontrol penuh atas infrastruktur inferensi menjadi prioritas.
+
+\subsection{Metrik Evaluasi Performa}
+\label{subsec:metrikevaluasi}
+
+Untuk membandingkan performa keenam arsitektur \textit{vector database}, penelitian ini menggunakan kelompok metrik yang dirancang untuk mengukur kecepatan sistem, kualitas pencarian dokumen dan jawaban, serta stabilitas performa pada variasi parameter pengujian dan beban pengguna. Metrik dibagi menjadi empat kelompok yang saling melengkapi sehingga hasil pengujian dapat dibaca dari sudut pandang latensi, statistik distribusi, kualitas berbasis DeepEval, dan indikasi skalabilitas terhadap Top-K, ukuran corpus, serta jumlah pengguna konkuren.
+
+\subsection{Metrik Latensi}
+\label{subsec:metriklatensi}
+
+Metrik latensi mengukur kecepatan sistem dalam merespons kueri pengguna. \textit{Retrieval Time} adalah waktu yang diperlukan untuk melakukan pencarian vektor dan mengambil dokumen yang relevan dari database. \textit{LLM Generation Time} adalah waktu yang diperlukan oleh model bahasa untuk menghasilkan jawaban berdasarkan konteks yang diberikan. \textit{Total Response Time} merupakan penjumlahan dari \textit{retrieval time} dan \textit{LLM generation time}, yang merepresentasikan waktu total yang dialami pengguna sejak kueri dikirim sampai jawaban selesai dihasilkan.
+
+\subsection{Statistik Pengukuran}
+\label{subsec:statistikpengukuran}
+
+Hasil pengukuran latensi dirangkum menggunakan beberapa statistik agar interpretasinya tidak hanya bergantung pada satu nilai. \textit{Mean} adalah nilai rata-rata dari seluruh hasil pengukuran. Metrik ini berguna untuk melihat performa umum, tetapi dapat dipengaruhi oleh nilai ekstrem atau \textit{outlier}. \textit{Median} adalah nilai tengah dari seluruh hasil pengukuran setelah data diurutkan. Median digunakan untuk membaca pengalaman pengguna yang lebih umum karena lebih tahan terhadap \textit{outlier} dibandingkan mean. \textit{P95} adalah nilai persentil ke-95, yaitu batas waktu ketika 95\% pengukuran berada di bawah nilai tersebut. P95 digunakan untuk melihat kondisi lambat atau \textit{tail latency} yang tetap penting pada sistem interaktif seperti chatbot.
+
+\subsection{Metrik Kualitas berbasis DeepEval}
+\label{subsec:metrikkualitasretrieval}
+
+Metrik kualitas pada penelitian ini menggunakan kerangka DeepEval, yaitu pustaka evaluasi sistem berbasis LLM yang menilai kualitas konteks hasil retrieval dan kualitas jawaban akhir dengan bantuan model bahasa sebagai \textit{judge} \parencite{deepeval2025}. Lima metrik digunakan, masing-masing pada rentang nilai 0 sampai 1. \textit{Answer relevancy} menilai seberapa relevan jawaban akhir terhadap pertanyaan pengguna. \textit{Faithfulness} menilai kesesuaian jawaban terhadap konteks yang diberikan, sehingga berfungsi sebagai indikator potensi \textit{hallucination}. \textit{Contextual relevancy} menilai proporsi konteks hasil retrieval yang benar-benar relevan dengan pertanyaan. \textit{Contextual precision} menilai apakah konteks relevan menempati peringkat teratas pada hasil retrieval. \textit{Contextual recall} menilai apakah konteks yang dibutuhkan untuk menjawab berhasil ditemukan pada hasil retrieval. Ketiga metrik kontekstual terakhir berfokus pada kualitas retrieval, sedangkan answer relevancy dan faithfulness berfokus pada kualitas jawaban akhir.
+
+\subsection{Konsep Skalabilitas dan Performa Sistem}
+\label{subsec:konsepskalabilitas}
+
+Performa sistem RAG dapat dilihat dari dua sudut pandang utama, yaitu latensi dan \textit{throughput}. Latensi adalah waktu yang dibutuhkan untuk menyelesaikan satu permintaan, sedangkan \textit{throughput} adalah jumlah permintaan yang dapat diselesaikan per satuan waktu. Pada sistem interaktif seperti \textit{chatbot}, kedua aspek ini penting karena pengguna menuntut respons cepat sekaligus sistem harus mampu melayani banyak pengguna pada waktu yang bersamaan.
+
+Skalabilitas adalah kemampuan sistem mempertahankan performa ketika beban meningkat, baik karena bertambahnya ukuran data (corpus) maupun bertambahnya jumlah pengguna konkuren. Ketika jumlah pengguna konkuren bertambah, sistem yang skalabel akan menaikkan \textit{throughput} tanpa membuat latensi melonjak tajam. Sebaliknya, sistem yang mencapai titik jenuh akan menunjukkan latensi yang meningkat drastis dan \textit{throughput} yang justru menurun.
+
+Selain nilai rata-rata, distribusi latensi perlu diperhatikan melalui \textit{tail latency}, yaitu kondisi lambat yang dialami sebagian kecil permintaan. \textit{Tail latency} biasanya dinyatakan dengan persentil seperti P95 dan P99, yaitu batas waktu ketika 95\% atau 99\% permintaan berada di bawahnya. Metrik persentil penting karena pengalaman pengguna juga ditentukan oleh kasus terburuk, bukan hanya rata-rata. \textit{Error rate}, yaitu proporsi permintaan yang gagal dilayani, melengkapi gambaran skalabilitas pada kondisi beban tinggi.
+
+\subsection{Indikasi Skalabilitas}
+\label{subsec:indikasiskalabilitas}
+
+Skalabilitas pada penelitian ini didefinisikan sebagai kemampuan sistem untuk mempertahankan performa yang konsisten ketika parameter pencarian, ukuran corpus, atau jumlah pengguna konkuren berubah. Dalam pengujian, skalabilitas dibaca sebagai indikasi berdasarkan variasi Top-K, jumlah dokumen pada corpus, dan jumlah pengguna konkuren yang diukur melalui \textit{throughput} dan \textit{error rate}. Pendekatan ini memungkinkan analisis kestabilan retrieval pada rentang pengujian terbatas tanpa membutuhkan infrastruktur \textit{load testing} berskala produksi penuh.
+
+\fussy
+\endgroup

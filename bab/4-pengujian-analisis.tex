@@ -1,0 +1,1408 @@
+\chapter{PENGUJIAN DAN ANALISIS}
+\label{chap:pengujiananalisis}
+
+\begingroup
+\sloppy
+\newcommand{\QwenEmb}{\textit{qwen3-\allowbreak embedding:\allowbreak 8b}}
+\newcommand{\PgVec}{PostgreSQL+\allowbreak pgvector}
+\newcommand{\ms}{\textit{ms}}
+
+Bab ini membahas hasil pengujian performa sistem \textit{chatbot helpdesk} berbasis \textit{Retrieval-Augmented Generation} (RAG). Pengujian dilakukan untuk membandingkan enam arsitektur \textit{vector database}, yaitu ChromaDB, Qdrant, LanceDB, \PgVec{}, SQLite, dan Pinecone. Fokus utama pengujian adalah waktu \textit{retrieval}, waktu respons total, proporsi retrieval terhadap total respons, sensitivitas terhadap nilai Top-K, indikasi skalabilitas ketika ukuran corpus bertambah, perilaku sistem ketika dihadapkan pada pengguna konkuren, serta kualitas retrieval dan jawaban. Di samping keenam database utama, dua \textit{backend} cloud tambahan, yaitu Firebase (Cloud Firestore) dan Supabase (\PgVec{} terkelola), diuji secara terbatas dan dibahas terpisah pada Subbab \ref{sec:pengujiancloud}.
+
+Analisis pada bab ini menggunakan model \textit{embedding} \QwenEmb{} dengan model bahasa gemma4:e4b sebagai pembangkit jawaban. Keenam database diuji pada rancangan pipeline RAG yang sama, sehingga perbedaan hasil dapat dikaitkan dengan karakteristik arsitektur database, bukan dengan perbedaan konfigurasi lain. Dengan rancangan tersebut, hasil pengujian dapat digunakan untuk menjawab beberapa pertanyaan utama: pertama, database mana yang memberikan waktu \textit{retrieval} paling rendah; kedua, bagaimana kestabilan waktu retrieval ketika Top-K dan ukuran corpus berubah; ketiga, bagaimana setiap database berperilaku ketika jumlah pengguna konkuren meningkat; dan keempat, apakah pemilihan database memengaruhi kualitas dokumen yang ditemukan serta kualitas jawaban akhir.
+
+\section{Skenario Pengujian}
+\label{sec:skenariopengujian}
+
+Pengujian dilakukan dengan menjalankan kueri terhadap sistem RAG. Pada setiap kueri, sistem melakukan proses pencarian dokumen relevan pada \textit{vector database}, menyusun konteks dari hasil pencarian, kemudian mengirim konteks tersebut ke model bahasa untuk menghasilkan jawaban. Seluruh pengujian pada ringkasan utama menggunakan nilai Top-K sebesar 5, sehingga sistem mengambil lima dokumen teratas dari hasil pencarian semantik.
+
+Dataset pengujian utama terdiri dari 100 kueri unik pada daftar benchmark. Setiap kueri dijalankan sebanyak 5 repetisi, sehingga setiap database memiliki 500 hasil pengukuran pada benchmark utama. Model LLM yang digunakan adalah gemma4:e4b dan model \textit{embedding} yang digunakan adalah \QwenEmb{} untuk seluruh database. Dengan menahan model embedding tetap, perbedaan hasil yang muncul dapat dikaitkan langsung dengan konfigurasi database sebagai variabel utama yang berubah, yang mencakup arsitektur database beserta model \textit{deployment}-nya. Konfigurasi umum pengujian dirangkum pada Tabel \ref{tb:konfigurasipengujian}.
+
+\begin{longtable}{|P{0.25\textwidth}|P{0.25\textwidth}|P{0.38\textwidth}|}
+  \caption{Konfigurasi umum pengujian}
+  \label{tb:konfigurasipengujian} \\
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Komponen} & \textbf{Nilai} & \textbf{Keterangan} \\
+  \hline
+  Model LLM & gemma4:e4b & Model bahasa yang menghasilkan jawaban akhir. \\
+  \hline
+  Model embedding & \QwenEmb{} & Model embedding yang digunakan pada seluruh pengujian bab ini. \\
+  \hline
+  Vector database & ChromaDB, Qdrant, LanceDB, \PgVec{}, SQLite, Pinecone & Enam arsitektur database yang menjadi objek evaluasi. \\
+  \hline
+  Jumlah kueri benchmark & 100 kueri unik & Seluruh kueri utama pada benchmark bersifat unik. \\
+  \hline
+  Repetisi & 5 & Setiap kueri dijalankan lima kali untuk memperoleh hasil yang lebih stabil. \\
+  \hline
+  Top-K utama & 5 & Jumlah dokumen yang diambil pada pengujian utama. \\
+  \hline
+  Jumlah data per database & 500 baris & Diperoleh dari 100 eksekusi kueri dikalikan 5 repetisi. \\
+  \hline
+\end{longtable}
+
+Metrik yang digunakan pada pengujian ini terdiri dari metrik latensi, metrik skalabilitas, dan metrik kualitas. Metrik latensi meliputi rata-rata \textit{retrieval}, P95 \textit{retrieval}, rata-rata total, median total, dan P95 total. Metrik skalabilitas meliputi \textit{throughput} dan \textit{error rate} pada pengujian pengguna konkuren, serta perubahan waktu retrieval terhadap variasi Top-K dan ukuran corpus. Metrik kualitas menggunakan kerangka DeepEval yang menilai relevansi jawaban, faithfulness, serta relevansi, precision, dan recall pada konteks yang ditemukan. Waktu total perlu dianalisis bersama dengan \textit{retrieval} karena waktu total juga dipengaruhi oleh waktu generasi LLM dan variasi ekstrem pada beberapa kueri. Pada penelitian ini, waktu retrieval mencakup query embedding, komunikasi ke database, similarity search, dan pengembalian dokumen. Khusus Pinecone, waktu tersebut juga mencakup latensi jaringan karena database berjalan sebagai layanan cloud. Definisi setiap metrik pengujian dirangkum pada Tabel \ref{tb:definisimetrik}.
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|P{0.26\textwidth}|P{0.62\textwidth}|}
+  \caption{Definisi metrik pengujian}
+  \label{tb:definisimetrik} \\
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Metrik} & \textbf{Definisi} \\
+  \hline
+  Retrieval mean & Rata-rata waktu retrieval per kueri, mencakup pembuatan query embedding, komunikasi ke database, similarity search, dan pengembalian dokumen. \\
+  \hline
+  Retrieval P95 & Nilai waktu retrieval pada persentil ke-95, digunakan untuk melihat kondisi lambat. \\
+  \hline
+  Total median & Nilai tengah waktu respons total dari retrieval sampai jawaban selesai dibuat. \\
+  \hline
+  Total P95 & Waktu respons total pada persentil ke-95 sebagai indikator \textit{tail latency}. \\
+  \hline
+  Throughput (rps) & Jumlah kueri yang berhasil dilayani per detik (\textit{request per second}, rps) pada pengujian pengguna konkuren. \\
+  \hline
+  Error rate & Proporsi kueri yang gagal dilayani pada pengujian pengguna konkuren. \\
+  \hline
+  Answer relevancy & Skor DeepEval yang menilai seberapa relevan jawaban akhir terhadap pertanyaan pengguna. \\
+  \hline
+  Faithfulness & Skor DeepEval yang menilai kesesuaian jawaban terhadap konteks yang diberikan, sebagai indikator potensi halusinasi. \\
+  \hline
+  Contextual relevancy & Skor DeepEval yang menilai proporsi konteks hasil retrieval yang benar-benar relevan dengan pertanyaan. \\
+  \hline
+  Contextual precision & Skor DeepEval yang menilai apakah konteks relevan menempati peringkat teratas pada hasil retrieval. \\
+  \hline
+  Contextual recall & Skor DeepEval yang menilai apakah konteks yang dibutuhkan untuk menjawab berhasil ditemukan pada hasil retrieval. \\
+  \hline
+\end{longtable}
+\endgroup
+
+Selain benchmark utama, pengujian terdiri dari beberapa fase dengan tujuan yang berbeda. Tabel \ref{tb:fasebenchmark} merangkum fase pengujian beserta konfigurasi masing-masing. Interpretasi metrik pada bab ini perlu memperhatikan dua hal. Pertama, metrik kualitas DeepEval dihitung pada subset kueri yang lebih kecil sehingga dibaca sebagai indikasi, bukan sebagai pengukuran final. Kedua, istilah skalabilitas pada pengujian ini merujuk pada kestabilan waktu retrieval terhadap variasi Top-K, ukuran corpus, dan jumlah pengguna konkuren pada rentang pengujian yang terbatas, bukan pengujian beban pada skala produksi penuh.
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|P{0.27\textwidth}|P{0.30\textwidth}|P{0.31\textwidth}|}
+  \caption{Fase pengujian benchmark}
+  \label{tb:fasebenchmark} \\
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Fase} & \textbf{Konfigurasi} & \textbf{Tujuan} \\
+  \hline
+  Speed test utama & 100 kueri, 5 repetisi (500 baris/DB), Top-K 5 & Mengukur retrieval, total respons, dan tail latency. \\
+  \hline
+  Sensitivitas Top-K & 100 kueri, 5 repetisi, Top-K 1--20 & Mengukur perubahan retrieval terhadap jumlah dokumen yang diambil. \\
+  \hline
+  Skalabilitas corpus & 100 kueri, 5 repetisi, corpus 20--100 dokumen & Mengukur perubahan retrieval terhadap ukuran corpus. \\
+  \hline
+  Pengguna konkuren & 1, 3, dan 5 pengguna, 3 kueri/pengguna, 5 run per tingkat & Mengukur throughput, latensi, dan error rate di bawah beban paralel. \\
+  \hline
+  Kualitas (DeepEval) & 10 kueri & Menilai kualitas konteks dan jawaban dengan metrik DeepEval. \\
+  \hline
+\end{longtable}
+\endgroup
+
+\section{Ringkasan Dataset Pengujian}
+\label{sec:ringkasandatasetpengujian}
+
+Pengujian dilakukan pada satu dataset hasil benchmark dengan model \textit{embedding} \QwenEmb{}. Karena keenam database menggunakan model LLM, model embedding, jumlah kueri, jumlah repetisi, dan Top-K yang sama, perbedaan hasil dapat dikaitkan langsung dengan arsitektur database. Ringkasan metadata pengujian ditunjukkan pada Tabel \ref{tb:metadatadataset}.
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{|P{0.30\textwidth}|P{0.55\textwidth}|}
+  \caption{Metadata dataset benchmark}
+  \label{tb:metadatadataset} \\
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Atribut} & \textbf{Nilai} \\
+  \hline
+  Model embedding & \QwenEmb{} \\
+  \hline
+  Model LLM & gemma4:e4b \\
+  \hline
+  Database diuji & ChromaDB, Qdrant, LanceDB, \PgVec{}, SQLite, Pinecone \\
+  \hline
+  Kueri unik & 100 \\
+  \hline
+  Repetisi & 5 \\
+  \hline
+  Baris per database (speed test) & 500 \\
+  \hline
+  Top-K utama & 5 \\
+  \hline
+  Tingkat keberhasilan & 100\% (500 dari 500 baris) pada seluruh database \\
+  \hline
+\end{longtable}
+\endgroup
+
+Tabel \ref{tb:metadatadataset} menunjukkan bahwa seluruh database dijalankan pada rancangan pengujian yang sepadan. Seluruh eksekusi benchmark utama berhasil dijalankan, yaitu 500 dari 500 baris hasil untuk setiap database, sehingga tidak ada kegagalan kueri yang perlu dikeluarkan dari analisis utama. Dengan demikian, perbandingan antar database dapat dilakukan secara langsung tanpa bias akibat perbedaan jumlah data yang berhasil.
+
+Evaluasi kualitas dan skalabilitas corpus menggunakan kumpulan dokumen panduan dan dokumen operasional yang dikumpulkan dari laman resmi di lingkungan ITS sebagai \textit{knowledge base}; sebagian kecil merupakan dokumen pihak ketiga yang beredar dan digunakan di lingkungan ITS, misalnya panduan layanan perbankan. Koleksi benchmark utama yang digunakan untuk pengujian kecepatan dan kualitas terdiri dari 100 dokumen dengan total 17.480 \textit{chunk}. Pengujian skalabilitas corpus menggunakan koleksi ingesti tersendiri, dengan jumlah dokumen divariasikan pada lima tingkat, yaitu 20, 40, 60, 80, dan 100 dokumen, yang menghasilkan 984 sampai 15.631 \textit{chunk} sebagaimana ditunjukkan pada Tabel \ref{tb:ukurankorpus}.\footnote{Koleksi skalabilitas corpus merupakan hasil ingesti terpisah, sehingga tingkat 100 dokumennya (15.631 \textit{chunk}) sedikit lebih kecil daripada koleksi benchmark utama (17.480 \textit{chunk}).}
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{6pt}
+\begin{table}[!htbp]
+  \centering
+  \caption{Ukuran corpus pada pengujian skalabilitas}
+  \label{tb:ukurankorpus}
+\begin{tabular}{|P{0.30\textwidth}|r|}
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Tingkat corpus} & \textbf{Jumlah chunk} \\
+  \hline
+  20 dokumen & 984 \\
+  \hline
+  40 dokumen & 5.814 \\
+  \hline
+  60 dokumen & 8.261 \\
+  \hline
+  80 dokumen & 13.300 \\
+  \hline
+  100 dokumen & 15.631 \\
+  \hline
+  Koleksi utama (100 dok) & 17.480 \\
+  \hline
+\end{tabular}
+\end{table}
+\endgroup
+
+Daftar lengkap 100 dokumen yang membentuk \textit{knowledge base} benchmark, sebagaimana tercatat pada manifes benchmark, ditunjukkan pada Tabel \ref{tb:dokumenbenchmark}. Dari 100 dokumen tersebut, 100 kueri benchmark disusun berdasarkan 20 dokumen sumber yang menjadi \textit{gold reference} untuk evaluasi; dokumen sumber tersebut ditandai dengan ``Ya'' pada kolom Sumber Kueri. \textit{Knowledge base} mencakup panduan penelitian dan pengabdian masyarakat, panduan insentif publikasi, panduan kemahasiswaan, panduan layanan internasional, dokumen kurikulum dan brosur program studi, serta dokumen operasional lain di lingkungan ITS.
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|r|P{0.68\textwidth}|c|}
+  \caption{Daftar dokumen \textit{knowledge base} benchmark; kolom Sumber Kueri menandai 20 dokumen sumber kueri} \label{tb:dokumenbenchmark} \\
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{No.} & \textbf{Nama Berkas} & \textbf{Sumber Kueri} \\
+  \hline
+  \endfirsthead
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{No.} & \textbf{Nama Berkas} & \textbf{Sumber Kueri} \\
+  \hline
+  \endhead
+  1 & 2026\_Panduan-Riset-Penugasan-ITS-SRG-1.pdf & Ya \\
+  \hline
+  2 & Buku-Panduan-untuk-Corporate-User.pdf & Ya \\
+  \hline
+  3 & General-Guidebook-for-International-Students\_July-2024.pdf & Ya \\
+  \hline
+  4 & MAN 01 - Perjanjian Angkutan dengan Penumpang 2021.pdf & Ya \\
+  \hline
+  5 & PANDUAN-RISET-JATIM-MELAJU-2026-PD-DRPM-ITS-022.pdf & Ya \\
+  \hline
+  6 & PD-DRPM-ITS-001-Panduan-Penelitian-Dana-ITS-Tahun-2026.pdf & Ya \\
+  \hline
+  7 & PD-DRPM-ITS-002-Panduan-Abmas-ITS-Tahun-2026.pdf & Ya \\
+  \hline
+  8 & PD-DRPM-ITS-0024-Panduan-Bantuan-Biaya-APC-Dana-ITS-Tahun-2026.pdf & Ya \\
+  \hline
+  9 & PD-DRPM-ITS-005-Panduan-Insentif-Publikasi-Terindeks-Dana-ITS-Tahun-2026.pdf & Ya \\
+  \hline
+  10 & PD-DRPM-ITS-023-Panduan-Penelitian-dan-Abmas-Tahun-2026.pdf & Ya \\
+  \hline
+  11 & PD-DRPM-ITS-026-Panduan-Insentif-Publikasi-Top-Tiers-Dana-EQUITY-WCU-Tahun-2026.pdf & Ya \\
+  \hline
+  12 & PD\_DRPM\_ITS\_021\_Panduan-Fast-D\_Beasiswa-Unggulan\_GES.pdf & Ya \\
+  \hline
+  13 & Panduan-Kopra-by-Mandiri-Bill-Payment-ID.pdf & Ya \\
+  \hline
+  14 & Panduan-Kopra-by-Mandiri-Reports-Cek-Saldo.pdf & Ya \\
+  \hline
+  15 & Panduan-Mahasiswa-Baru-DPTSI-2025\_revised-1.pdf & Ya \\
+  \hline
+  16 & Panduan-PMKI\_ITS\_2026-1.pdf & Ya \\
+  \hline
+  17 & Panduan-Penelitian-Front-Tiers-Dana-Heti-1.pdf & Ya \\
+  \hline
+  18 & Panduan-RKI\_ITS\_2026-.pdf & Ya \\
+  \hline
+  19 & Post-Doctoral-2026-1-1.pdf & Ya \\
+  \hline
+  20 & PD-DRPM-ITS-0025-Panduan-Bantuan-Biaya-APC-Dana-EQUITY-WCU-Tahun-2026-1.pdf & Ya \\
+  \hline
+  21 & 1-Scholarship-Scheme-for-International-Students-from-ASEAN-Countries.pdf & -- \\
+  \hline
+  22 & 1.Diktisaintek-Berdampak.pdf & -- \\
+  \hline
+  23 & 10.Kepmendiktisaintek-No-87\_M\_KEP\_2026-SBML-Honorarium-Tim-Pelaksana-Penelitian.pdf & -- \\
+  \hline
+  24 & 11.FAQ-Honorarium-Tim-Pelaksana-Penelitian-pada-Program-Penelitian-dan-Pengembangan-Tahun-2026.pdf & -- \\
+  \hline
+  25 & 12.Ketentuan-Penggunaan-Anggaran-Program-Pengabdian-kepada-Masyarakat-dan-PISN-2026.pdf & -- \\
+  \hline
+  26 & 13.Panduan-Program-Diaspora-Berdampak-2026.pdf & -- \\
+  \hline
+  27 & 138\_IT2\_T\_HK.00.01\_XII\_2025-SK-Rektor-Penerima-Insentif-Publikasi-Internasional-Terindeks-Batch-II-Tahun-2025.pdf & -- \\
+  \hline
+  28 & 2.Sosialisasi-Panduan-Penelitian-2026.pdf & -- \\
+  \hline
+  29 & 2025\_Panduan-Pengabdian-Kepada-Masyarakat-ITS.pdf & -- \\
+  \hline
+  30 & 3.Sosialisasi-Abmas-BIMA-2026.pdf & -- \\
+  \hline
+  31 & 3\_SOP\_MagangReguler.pdf & -- \\
+  \hline
+  32 & 4.Panduan-Penelitian-dan-Pengabdian-kepada-Masyarakat-Tahun-2026.pdf & -- \\
+  \hline
+  33 & 5.Panduan-RIKUB-2026.pdf & -- \\
+  \hline
+  34 & 6.Panduan-Program-Inovasi-Seni-Nusantara-Tahun-2026.pdf & -- \\
+  \hline
+  35 & 6\_PedomanMagang.pdf & -- \\
+  \hline
+  36 & 7.Panduan-Workshop-In-Camp-Tahun-2026.pdf & -- \\
+  \hline
+  37 & 7081-Pengumunan-Daful-SNBP-2026\_sign-1.pdf & -- \\
+  \hline
+  38 & 8.Batas-Komponen-serta-standar-Biaya-yang-berlaku.pdf & -- \\
+  \hline
+  39 & 8\_Contoh-Laporan-Magang.pdf & -- \\
+  \hline
+  40 & 9.Pedoman-Unggah-Revisi-Proposal-RAB-dan-Surat-Pernyataan-Kesanggupan-2026.pdf & -- \\
+  \hline
+  41 & Academic-Guidebook-for-International-Students-ITS-GE.pdf & -- \\
+  \hline
+  42 & Automation-Electrical-Engineering-2026.pdf & -- \\
+  \hline
+  43 & Booklet-IUP-2025-Mei.pdf & -- \\
+  \hline
+  44 & Brosur-IUP-17-Januari-2025.pdf & -- \\
+  \hline
+  45 & BrosurS1.pdf & -- \\
+  \hline
+  46 & Business-Statistics-2026.pdf & -- \\
+  \hline
+  47 & Center-for-Advanced-Materials-and-Nano-Technology-Studies-2026.pdf & -- \\
+  \hline
+  48 & Center-for-Appropriate-Technology-Studies-2026.pdf & -- \\
+  \hline
+  49 & Center-for-Artificial-Intelligence-and-Digital-Technology-Studies-2026.pdf & -- \\
+  \hline
+  50 & Center-for-Defense-Technology-Studies-2026.pdf & -- \\
+  \hline
+  51 & Center-for-Disaster-Mitigation-and-Climate-Change-Studies-2026.pdf & -- \\
+  \hline
+  52 & Center-for-Energy-and-Mineral-Resources-Studies-2026.pdf & -- \\
+  \hline
+  53 & Center-for-Fundamental-Science-Studies-2026.pdf & -- \\
+  \hline
+  54 & Center-for-Halal-Studies-2026.pdf & -- \\
+  \hline
+  55 & Center-for-Industrial-Development-and-Public-Policy-Studies-2026.pdf & -- \\
+  \hline
+  56 & Center-for-Ocean-and-Earth-Science-and-Technology-Studies-2026.pdf & -- \\
+  \hline
+  57 & Center-for-Regional-Potential-Studies-and-Community-Empowerment-2026.pdf & -- \\
+  \hline
+  58 & Center-for-Sustainable-Infrastructure-and-Environment-Studies-2026.pdf & -- \\
+  \hline
+  59 & Civil-Infrastructure-Engineering-2026.pdf & -- \\
+  \hline
+  60 & Curriculum-Document-2023-2028-Magister-of-Informatics.pdf & -- \\
+  \hline
+  61 & DOKUMEN-KURIKULUM-S1-PRODI-SARJANA-FISIKA-ITS-2023-2028.pdf & -- \\
+  \hline
+  62 & DOKUMEN-KURIKULUM-S2-PRODI-MAGISTER-FISIKA-ITS-2023-2028.pdf & -- \\
+  \hline
+  63 & DOKUMEN-KURIKULUM-S3-PRODI-DOKTOR-ILMU-FISIKA-ITS-2023-2028.pdf & -- \\
+  \hline
+  64 & DP-DRPM-ITS-004-DATA-MITRA-KERJASAMA-IRN.pdf & -- \\
+  \hline
+  65 & DP-DRPM.ITS-006-DATA-MITRA-KERJASAMA-SKEMA-KEMITRAAN-IRN.pdf & -- \\
+  \hline
+  66 & Daftar-SDGs.pdf & -- \\
+  \hline
+  67 & Dok-Kurikulum-Prodi-Sarjana-Elektro.pdf & -- \\
+  \hline
+  68 & Dokumen-Kurikulum-2023-\_-Prodi-S1-Teknologi-Informasi-Rev.pdf & -- \\
+  \hline
+  69 & Dormitory-Regulations-10-buku.pdf & -- \\
+  \hline
+  70 & Faculty-of-Medicine-and-Health-2026.pdf & -- \\
+  \hline
+  71 & Guidebook-for-New-Students-DPTSI-2025\_revised-1.pdf & -- \\
+  \hline
+  72 & Guidebook-for-Prospective-Students-2026.pdf & -- \\
+  \hline
+  73 & ISSP-Brochure-2026-2.pdf & -- \\
+  \hline
+  74 & ITS-International-Student-Guidebook\_7-May-2026.pdf & -- \\
+  \hline
+  75 & ITS-Point-Magazine-Edition-XXI-Breaking-into-a-World-Class-University-through-SDGs-1.pdf & -- \\
+  \hline
+  76 & ITS-Time-Newsletter-Edisi-79.pdf & -- \\
+  \hline
+  77 & Industrial-Chemical-Engineering-2026.pdf & -- \\
+  \hline
+  78 & Industrial-Mechanical-Engineering-2026.pdf & -- \\
+  \hline
+  79 & Instrumentation-Engineering-2026.pdf & -- \\
+  \hline
+  80 & JD-DD.pdf & -- \\
+  \hline
+  81 & KALENDER-AKADEMIK-2025-2026-ENG.pdf & -- \\
+  \hline
+  82 & KNB-Scholarship-Guidelines-2026-30012026update.pdf & -- \\
+  \hline
+  83 & KURIKULUM-2023-S1-DTSI.pdf & -- \\
+  \hline
+  84 & Kalkulus-1.pdf & -- \\
+  \hline
+  85 & Lampiran-3.-DATA-MITRA-KERJASAMA-LUARAN-NEGERI-PRIORITAS-SKEMA-PENELITIAN-KEMITRAAN3.pdf & -- \\
+  \hline
+  86 & List-of-Partners\_10-January-2026.pdf & -- \\
+  \hline
+  87 & MATERI-SOSIALISASI-RISET-PENUGASAN-ITS-SRG-TAHUN-2026\_DRPM-ITS\_WEBSITE-1.pdf & -- \\
+  \hline
+  88 & Materi-Sosialisasi-Penelitian-dan-Abmas-Dana-ITS-Thn-2025.pdf & -- \\
+  \hline
+  89 & Materi-Sosialisasi-Program-JATIM-MELAJU.pdf & -- \\
+  \hline
+  90 & Panduan-Penelitian-EQUITY-WCU-2025-LPDP-Kemditisaintek.pdf & -- \\
+  \hline
+  91 & Panduan-RKI\_ITS\_2025-1.pdf & -- \\
+  \hline
+  92 & Pengumunan-Daful-SNBT-2026\_25052026-OK-sign.pdf & -- \\
+  \hline
+  93 & Peraturan-Magang-Reguler-DTKOM-update-25Juni.pdf & -- \\
+  \hline
+  94 & Peraturan-Rektor-ITS-tentang-Hak-dan-Kewajiban-Mahasiswa-ITS.pdf & -- \\
+  \hline
+  95 & Peraturan-Rektor-ITS-tentang-Kode-Etik-Mahasiswa-ITS.pdf & -- \\
+  \hline
+  96 & Prodi-KNB-2026\_22.01.26\_2-2.pdf & -- \\
+  \hline
+  97 & Prosedur-Pengajuan-TA-1.pdf & -- \\
+  \hline
+  98 & Prosedur\_Magang.pdf & -- \\
+  \hline
+  99 & RENIP-ITS-2021-2045-Versi-26-Jul-2023-Final.pdf & -- \\
+  \hline
+  100 & Roadmap-Penelitian-2025-2029.pdf & -- \\
+  \hline
+\end{longtable}
+\endgroup
+
+Untuk memberikan gambaran cakupan \textit{knowledge base}, keseluruhan 100 dokumen dikelompokkan menjadi delapan kategori berdasarkan temanya. Tabel \ref{tb:kategoridokumen} menunjukkan distribusi jumlah dokumen pada setiap kategori. Mayoritas dokumen berkaitan dengan penelitian dan pengabdian masyarakat serta profil dan informasi institusi, yang mencerminkan dominasi dokumen panduan dan informasi resmi di lingkungan ITS.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Kategori dokumen pada \textit{knowledge base} benchmark}
+  \label{tb:kategoridokumen}
+\begin{tabular}{|P{0.33\textwidth}|P{0.42\textwidth}|r|}
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Kategori} & \textbf{Cakupan} & \textbf{Jumlah} \\
+  \hline
+  Penelitian dan Pengabdian Masyarakat & Panduan penelitian dan abmas, riset penugasan, RKI, RIKUB, mitra kerja sama & 30 \\
+  \hline
+  Profil dan Informasi Institusi & Brosur prodi dan fakultas, pusat studi, RENIP, majalah, SDGs & 26 \\
+  \hline
+  Akademik dan Kurikulum & Dokumen kurikulum, silabus, kalender akademik, prosedur tugas akhir & 11 \\
+  \hline
+  Mahasiswa Internasional & Guidebook mahasiswa internasional, IUP, KNB, visa & 10 \\
+  \hline
+  Kemahasiswaan dan Penerimaan & Panduan mahasiswa baru, pengumuman SNBP dan SNBT, peraturan mahasiswa & 7 \\
+  \hline
+  Pendanaan dan Insentif & Insentif publikasi, bantuan biaya APC, beasiswa unggulan & 6 \\
+  \hline
+  Magang & SOP, pedoman, dan contoh laporan magang & 5 \\
+  \hline
+  Operasional dan Keuangan & Panduan Kopra by Mandiri, SPTB, batas komponen biaya & 5 \\
+  \hline
+  \rowcolor[HTML]{EFEFEF}
+  \textbf{Total} & & \textbf{100} \\
+  \hline
+\end{tabular}
+\end{table}
+
+\section{Analisis Retrieval Time}
+\label{sec:analisisretrievaltime}
+
+Bagian ini membahas waktu \textit{retrieval} pada keenam database. Ringkasan numerik untuk seluruh database ditampilkan pada Tabel \ref{tb:ringkasankecepatan}, sedangkan visualisasi rata-rata retrieval ditunjukkan pada Gambar \ref{fig:retrievalmean}.
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\begin{table}[!htbp]
+  \centering
+  \caption{Ringkasan kecepatan keenam database pada \QwenEmb{}}
+  \label{tb:ringkasankecepatan}
+  \resizebox{\textwidth}{!}{%
+\begin{tabular}{|P{0.16\textwidth}|r|r|r|r|r|r|}
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Database} & \textbf{Retr. Mean} & \textbf{Retr. P95} & \textbf{Total Mean} & \textbf{Total Med.} & \textbf{Total P95} & \textbf{LLM Mean} \\
+  \rowcolor[HTML]{C0C0C0}
+  & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} \\
+  \hline
+  ChromaDB & 110.36 & 109.04 & 4325.98 & 4023.32 & 7164.28 & 4215.61 \\
+  \hline
+  Qdrant & 121.74 & 132.68 & 4317.22 & 3970.85 & 7034.78 & 4195.48 \\
+  \hline
+  LanceDB & 160.52 & 166.94 & 4322.80 & 4040.94 & 6993.03 & 4162.27 \\
+  \hline
+  PostgreSQL & 260.24 & 278.20 & 4684.84 & 4354.19 & 7563.70 & 4424.59 \\
+  \hline
+  SQLite & 530.52 & 581.52 & 4797.94 & 4508.24 & 7546.15 & 4267.43 \\
+  \hline
+  Pinecone & 752.27 & 1297.41 & 5193.44 & 4753.09 & 8012.53 & 4441.17 \\
+  \hline
+\end{tabular}}
+\end{table}
+\endgroup
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      ybar,
+      width=0.92\textwidth,
+      height=0.48\textwidth,
+      bar width=18pt,
+      ylabel={Retrieval mean (ms)},
+      symbolic x coords={ChromaDB,Qdrant,LanceDB,PostgreSQL,SQLite,Pinecone},
+      xtick=data,
+      x tick label style={font=\scriptsize,rotate=20,anchor=east},
+      ymin=0,
+      ymax=850,
+      enlarge x limits=0.12,
+      nodes near coords,
+      nodes near coords style={font=\scriptsize,anchor=south,yshift=1pt},
+      every node near coord/.append style={/pgf/number format/fixed,/pgf/number format/precision=2},
+      grid=major
+    ]
+      \addplot coordinates {(ChromaDB,110.36) (Qdrant,121.74) (LanceDB,160.52) (PostgreSQL,260.24) (SQLite,530.52) (Pinecone,752.27)};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Perbandingan retrieval mean antar database pada \QwenEmb{}}
+  \label{fig:retrievalmean}
+\end{figure}
+
+Tabel \ref{tb:ringkasankecepatan} memperlihatkan bahwa urutan kecepatan retrieval, dari yang tercepat ke yang paling lambat, adalah ChromaDB, Qdrant, LanceDB, \PgVec{}, SQLite, dan Pinecone. ChromaDB menjadi yang tercepat pada retrieval dengan rata-rata paling rendah sebesar 110.36 ms, yaitu rata-rata waktu retrieval sekitar 6.8 kali atau 85.3\% lebih rendah daripada Pinecone yang mencatat 752.27 ms sebagai database paling lambat; adapun pada total mean dan total median, Qdrant sedikit lebih unggul. Pola ini menunjukkan dua pengelompokan yang jelas. Kelompok pertama adalah database berbasis indeks \textit{Approximate Nearest Neighbor} (ANN) seperti ChromaDB, Qdrant, dan LanceDB yang berada di bawah 170 ms. Kelompok kedua adalah \PgVec{} dan SQLite yang lebih tinggi, serta Pinecone yang paling tinggi, dengan pengukuran yang mencakup latensi jaringan sebagai layanan cloud.
+
+Untuk membandingkan kecepatan antar database secara relatif, efisiensi retrieval dihitung dengan menormalisasi rata-rata waktu retrieval setiap database terhadap database tercepat yang teramati. Semakin tinggi skor, semakin baik efisiensi retrieval database tersebut. Skor efisiensi dihitung dengan Persamaan \ref{eq:efisiensiretrieval}.
+\begin{equation}
+  E_i = \frac{T_{\min}}{T_i} \times 100
+  \label{eq:efisiensiretrieval}
+\end{equation}
+dengan $E_i$ adalah skor efisiensi database ke-$i$, $T_{\min}$ adalah rata-rata waktu retrieval terendah di antara seluruh database, dan $T_i$ adalah rata-rata waktu retrieval database ke-$i$. Berdasarkan Tabel \ref{tb:ringkasankecepatan}, dengan $T_{\min} = 110.36$ ms milik ChromaDB, skor efisiensi keenam database secara berurutan adalah ChromaDB 100, Qdrant 90.65, LanceDB 68.75, \PgVec{} 42.41, SQLite 20.80, dan Pinecone 14.67. Skor ini mempertegas jarak performa antara kelompok ANN lokal dan database lainnya, di mana Pinecone hanya mencapai sekitar seperenam efisiensi ChromaDB.
+
+Selain ringkasan numerik, Gambar \ref{fig:speedresult} menampilkan tangkapan layar kartu ringkasan kecepatan keenam database dari aplikasi benchmark, sedangkan Gambar \ref{fig:graphspeed} menampilkan distribusi waktu \textit{retrieval} per kueri. Pada Gambar \ref{fig:graphspeed} terlihat bahwa Pinecone (garis paling atas) sering melonjak melampaui 900 ms pada beberapa kueri, sementara ChromaDB, Qdrant, dan LanceDB berada konsisten di bagian bawah grafik, sesuai dengan ringkasan numerik pada Tabel \ref{tb:ringkasankecepatan}.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{gambar/result_speed.png}
+  \caption{Tangkapan layar ringkasan kecepatan keenam database dari aplikasi benchmark}
+  \label{fig:speedresult}
+\end{figure}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{gambar/graph_speed.png}
+  \caption{Tangkapan layar distribusi waktu \textit{retrieval} per kueri pada keenam database}
+  \label{fig:graphspeed}
+\end{figure}
+
+\subsection{ChromaDB, Qdrant, dan LanceDB}
+\label{subsec:retrievalann}
+
+Ketiga database berbasis indeks ANN lokal menunjukkan waktu retrieval terendah. ChromaDB mencatat rata-rata 110.36 ms dengan P95 109.04 ms, Qdrant mencatat 121.74 ms dengan P95 132.68 ms, dan LanceDB mencatat 160.52 ms dengan P95 166.94 ms. Pada Qdrant dan LanceDB, selisih antara mean dan P95 yang sempit menunjukkan distribusi waktu yang konsisten dan minim outlier. Pada ChromaDB, nilai mean justru sedikit berada di atas P95; hal ini menandakan bahwa sebagian kecil kueri paling lambat, terutama pada repetisi pertama yang menyerupai efek \textit{warm-up} (rata-rata 133.99 ms pada Tabel \ref{tb:repetisi}), menarik rata-rata ke atas, sementara mayoritas kueri terkonsentrasi pada kisaran 104 sampai 109 ms sebagaimana terlihat pada repetisi kedua sampai kelima. Kecepatan kelompok ini dapat dijelaskan oleh dua faktor arsitektur. Pertama, ketiganya melakukan pencarian melalui struktur indeks ANN (HNSW pada ChromaDB dan Qdrant, pencarian kemiripan bawaan pustaka pada LanceDB, sesuai Tabel \ref{tb:bab3konfigindeks}), sehingga kueri tidak perlu dibandingkan dengan seluruh 17.480 vektor pada corpus, melainkan hanya menelusuri sebagian kecil graf atau partisi indeks. Kedua, eksekusi berlangsung sepenuhnya lokal, secara \textit{embedded} di dalam proses aplikasi atau melalui \textit{localhost}, sehingga tidak ada latensi jaringan yang menambah waktu setiap kueri. Kombinasi indeks ANN dan eksekusi lokal inilah yang membuat ketiga database ini cocok untuk skenario yang menuntut latensi rendah dan prediktabel.
+
+\subsection{PostgreSQL+pgvector dan SQLite}
+\label{subsec:retrievalrelasional}
+
+\PgVec{} mencatat rata-rata retrieval 260.24 ms dengan P95 278.20 ms. Nilai ini lebih tinggi daripada kelompok ANN lokal, tetapi tetap stabil dengan selisih mean dan P95 yang sempit. SQLite mencatat rata-rata 530.52 ms dengan P95 581.52 ms. Kedua database menyimpan dan mengakses vektor di atas mesin basis data yang dirancang untuk data relasional, sehingga proses pencarian kemiripan tidak seoptimal indeks ANN khusus. Alasan lebih spesifiknya berbeda pada keduanya. Pada \PgVec{}, indeks ANN HNSW milik pgvector hanya mendukung vektor sampai 2000 dimensi, sehingga pada embedding 4096 dimensi yang digunakan penelitian ini pencarian berlangsung secara \textit{exact} dengan membandingkan kueri terhadap seluruh vektor pada koleksi; pencarian tetap berada pada ratusan milidetik karena seluruh data berada pada mesin lokal dengan RAM 32 GB sehingga vektor dapat dilayani dari memori. Pada SQLite, tidak ada indeks vektor sama sekali dan skor kemiripan dihitung pada tingkat aplikasi terhadap seluruh vektor (Tabel \ref{tb:bab3konfigindeks}), sehingga biaya pemindaian linear ditambah perpindahan data dari berkas database ke aplikasi membuatnya paling lambat di antara database lokal. Sebagaimana akan ditunjukkan pada analisis skalabilitas corpus, karakteristik pemindaian penuh ini menjadi lebih terlihat ketika jumlah dokumen bertambah.
+
+\subsection{Pinecone}
+\label{subsec:retrievalpinecone}
+
+Pinecone mencatat rata-rata retrieval tertinggi sebesar 752.27 ms dengan P95 1297.41 ms. Berbeda dengan database lokal, penyebab utama tingginya angka ini bukan mekanisme pencariannya, karena Pinecone tetap menggunakan indeks ANN terkelola di sisi penyedia, melainkan jalur akses berupa layanan cloud: setiap kueri harus melewati perjalanan bolak-balik jaringan (\textit{round trip}) ke server penyedia beserta overhead autentikasi dan serialisasi API, yang menambah ratusan milidetik pada setiap permintaan. Selisih antara mean dan P95 yang lebar (sekitar 545 ms) menunjukkan adanya kueri yang jauh lebih lambat dari rata-rata, kemungkinan dipengaruhi oleh fluktuasi latensi jaringan. Indikasi ini diperkuat oleh stabilitas antar repetisi yang dibahas pada subbab berikutnya, di mana salah satu repetisi Pinecone melonjak jauh di atas repetisi lainnya.
+
+\subsection{Rangkuman Faktor Penentu Kecepatan}
+\label{subsec:faktorkecepatan}
+
+Tabel \ref{tb:alasankecepatan} merangkum faktor arsitektur yang menjelaskan mengapa setiap database berada pada posisinya masing-masing dalam urutan kecepatan retrieval. Secara umum terdapat dua faktor yang bekerja bersama: mekanisme pencarian (indeks ANN yang menelusuri sebagian kecil data versus pemindaian \textit{exact} terhadap seluruh vektor) dan jalur akses (lokal tanpa jaringan versus layanan cloud dengan \textit{round trip} jaringan). Database tercepat menggabungkan indeks ANN dengan akses lokal, sedangkan database paling lambat kehilangan salah satu atau kedua keunggulan tersebut.
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{table}[!htbp]
+  \centering
+  \caption{Faktor arsitektur penentu kecepatan retrieval tiap database}
+  \label{tb:alasankecepatan}
+  \resizebox{\textwidth}{!}{%
+\begin{tabular}{|P{0.14\textwidth}|r|P{0.24\textwidth}|P{0.14\textwidth}|P{0.30\textwidth}|}
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Database} & \textbf{Mean (ms)} & \textbf{Mekanisme Pencarian} & \textbf{Jalur Akses} & \textbf{Alasan Utama Cepat/Lambat} \\
+  \hline
+  ChromaDB & 110.36 & Indeks ANN HNSW & Lokal (embedded) & Indeks ANN dan eksekusi dalam proses aplikasi, tanpa jaringan. \\
+  \hline
+  Qdrant & 121.74 & Indeks ANN HNSW & Lokal (localhost) & Indeks ANN; sedikit overhead REST API lokal. \\
+  \hline
+  LanceDB & 160.52 & Pencarian kemiripan pustaka Lance & Lokal (embedded) & Format kolumnar cepat, tetapi sensitivitas terhadap ukuran corpus lebih besar daripada HNSW. \\
+  \hline
+  PostgreSQL & 260.24 & Exact scan (4096 dim melebihi batas indeks HNSW pgvector) & Lokal (Docker) & Membandingkan seluruh vektor per kueri; tetap ratusan ms karena data terlayani dari RAM lokal. \\
+  \hline
+  SQLite & 530.52 & Exact scan pada tingkat aplikasi & Lokal (berkas) & Tanpa indeks vektor; pemindaian linear ditambah perpindahan data berkas-aplikasi. \\
+  \hline
+  Pinecone & 752.27 & Indeks ANN terkelola penyedia & Cloud (API) & Pencarian di server cepat, tetapi setiap kueri menanggung \textit{round trip} jaringan dan overhead API. \\
+  \hline
+\end{tabular}}
+\end{table}
+\endgroup
+
+\subsection{Stabilitas Antar Repetisi}
+\label{subsec:stabilitasrepetisi}
+
+Tabel \ref{tb:repetisi} menampilkan rata-rata retrieval pada setiap repetisi. Sebagian besar database menunjukkan nilai yang stabil antar repetisi. ChromaDB memiliki repetisi pertama yang sedikit lebih tinggi (133.99 ms) yang menyerupai efek \textit{warm-up}, kemudian stabil pada kisaran 104.5 ms. Sebaliknya, Pinecone menunjukkan variasi paling besar, dengan repetisi ketiga melonjak menjadi 1276.38 ms sementara repetisi lainnya berada pada kisaran 588 sampai 645 ms. Lonjakan ini memperkuat interpretasi bahwa latensi Pinecone sensitif terhadap kondisi jaringan saat pengujian.
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{table}[!htbp]
+  \centering
+  \caption{Stabilitas antar repetisi berdasarkan retrieval mean}
+  \label{tb:repetisi}
+\begin{tabular}{|P{0.16\textwidth}|r|r|r|r|r|}
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Database} & \textbf{Rep. 1} & \textbf{Rep. 2} & \textbf{Rep. 3} & \textbf{Rep. 4} & \textbf{Rep. 5} \\
+  \rowcolor[HTML]{C0C0C0}
+  & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} \\
+  \hline
+  ChromaDB & 133.99 & 104.37 & 104.44 & 104.51 & 104.51 \\
+  \hline
+  Qdrant & 126.23 & 121.12 & 121.38 & 120.05 & 119.93 \\
+  \hline
+  LanceDB & 157.70 & 157.81 & 161.39 & 161.88 & 163.84 \\
+  \hline
+  PostgreSQL & 263.10 & 262.22 & 258.43 & 259.11 & 258.34 \\
+  \hline
+  SQLite & 565.12 & 529.94 & 520.92 & 521.28 & 515.34 \\
+  \hline
+  Pinecone & 644.03 & 644.91 & 1276.38 & 588.00 & 608.01 \\
+  \hline
+\end{tabular}
+\end{table}
+\endgroup
+
+Rincian lebih lengkap antar repetisi disajikan pada Tabel \ref{tb:repetisidetail}, yang mencakup retrieval mean, retrieval P95, total mean, dan total P95 untuk setiap repetisi. Tabel tersebut memperlihatkan bahwa kestabilan tidak hanya terjadi pada retrieval, tetapi juga pada total respons. Total mean seluruh database lokal bergerak dalam rentang sempit antar repetisi, misalnya ChromaDB pada kisaran 4284.80 sampai 4369.09 ms dan PostgreSQL pada kisaran 4592.11 sampai 4784.67 ms. Sebaliknya, Pinecone memiliki repetisi ketiga yang tidak hanya melonjak pada retrieval (1276.38 ms) tetapi juga pada total mean (5691.69 ms) dan retrieval P95 (1500.07 ms), sehingga repetisi tersebut menjadi sumber utama variasi pada Pinecone.
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{|P{0.16\textwidth}|c|r|r|r|r|}
+  \caption{Rincian metrik latensi antar repetisi} \label{tb:repetisidetail} \\
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Database} & \textbf{Rep.} & \textbf{Retr. Mean} & \textbf{Retr. P95} & \textbf{Total Mean} & \textbf{Total P95} \\
+  \rowcolor[HTML]{C0C0C0}
+  & & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} \\
+  \hline
+  \endfirsthead
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Database} & \textbf{Rep.} & \textbf{Retr. Mean} & \textbf{Retr. P95} & \textbf{Total Mean} & \textbf{Total P95} \\
+  \hline
+  \endhead
+  \hline
+  \endfoot
+  \endlastfoot
+  ChromaDB & 1 & 133.99 & 109.29 & 4360.38 & 6782.55 \\
+  ChromaDB & 2 & 104.37 & 109.28 & 4294.46 & 7091.78 \\
+  ChromaDB & 3 & 104.44 & 109.01 & 4321.17 & 6499.53 \\
+  ChromaDB & 4 & 104.51 & 108.62 & 4284.80 & 7190.08 \\
+  ChromaDB & 5 & 104.51 & 108.18 & 4369.09 & 7093.00 \\
+  \hline
+  Qdrant & 1 & 126.23 & 149.67 & 4437.73 & 7266.96 \\
+  Qdrant & 2 & 121.12 & 130.73 & 4275.23 & 6853.75 \\
+  Qdrant & 3 & 121.38 & 131.33 & 4253.35 & 6844.92 \\
+  Qdrant & 4 & 120.05 & 131.16 & 4387.37 & 6840.07 \\
+  Qdrant & 5 & 119.93 & 129.91 & 4232.42 & 7276.09 \\
+  \hline
+  LanceDB & 1 & 157.70 & 163.11 & 4191.60 & 6647.80 \\
+  LanceDB & 2 & 157.81 & 163.21 & 4405.99 & 7280.34 \\
+  LanceDB & 3 & 161.39 & 167.14 & 4357.23 & 6734.90 \\
+  LanceDB & 4 & 161.88 & 165.37 & 4323.54 & 6978.30 \\
+  LanceDB & 5 & 163.84 & 170.09 & 4335.63 & 6839.19 \\
+  \hline
+  PostgreSQL & 1 & 263.10 & 302.55 & 4744.79 & 7713.90 \\
+  PostgreSQL & 2 & 262.22 & 273.36 & 4648.14 & 7588.92 \\
+  PostgreSQL & 3 & 258.43 & 265.03 & 4592.11 & 7320.27 \\
+  PostgreSQL & 4 & 259.11 & 267.28 & 4784.67 & 7501.23 \\
+  PostgreSQL & 5 & 258.34 & 267.34 & 4654.47 & 7738.81 \\
+  \hline
+  SQLite & 1 & 565.12 & 605.95 & 4871.01 & 7687.08 \\
+  SQLite & 2 & 529.94 & 541.75 & 4816.82 & 7626.89 \\
+  SQLite & 3 & 520.92 & 538.82 & 4745.86 & 7044.45 \\
+  SQLite & 4 & 521.28 & 541.09 & 4812.97 & 7762.82 \\
+  SQLite & 5 & 515.34 & 534.26 & 4743.06 & 7033.64 \\
+  \hline
+  Pinecone & 1 & 644.03 & 1173.84 & 5094.37 & 7837.75 \\
+  Pinecone & 2 & 644.91 & 1276.60 & 5036.59 & 7386.21 \\
+  Pinecone & 3 & 1276.38 & 1500.07 & 5691.69 & 8596.20 \\
+  Pinecone & 4 & 588.00 & 1026.32 & 4975.22 & 7586.20 \\
+  Pinecone & 5 & 608.01 & 1014.97 & 5169.32 & 7865.20 \\
+  \hline
+\end{longtable}
+\endgroup
+
+\section{Analisis Total Response Time}
+\label{sec:analisistotaltime}
+
+\textit{Total response time} merupakan penjumlahan \textit{retrieval time} dan \textit{LLM generation time}. Karena gemma4:e4b dijalankan pada GPU yang sama untuk seluruh konfigurasi, perbedaan total response time sebagian besar mencerminkan perbedaan retrieval time, tetapi tertahan oleh komponen LLM yang besar. Rata-rata waktu LLM seluruh database berada pada kisaran 4162 sampai 4441 ms, sehingga porsi terbesar total respons berasal dari generasi jawaban. Gambar \ref{fig:totalmedian} memvisualisasikan total median antar database.
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      ybar,
+      width=0.92\textwidth,
+      height=0.48\textwidth,
+      bar width=18pt,
+      ylabel={Total median (ms)},
+      symbolic x coords={Qdrant,ChromaDB,LanceDB,PostgreSQL,SQLite,Pinecone},
+      xtick=data,
+      x tick label style={font=\scriptsize,rotate=20,anchor=east},
+      ymin=0,
+      ymax=5500,
+      enlarge x limits=0.12,
+      nodes near coords,
+      nodes near coords style={font=\scriptsize,anchor=south,yshift=1pt},
+      every node near coord/.append style={/pgf/number format/fixed,/pgf/number format/precision=2},
+      grid=major
+    ]
+      \addplot coordinates {(Qdrant,3970.85) (ChromaDB,4023.32) (LanceDB,4040.94) (PostgreSQL,4354.19) (SQLite,4508.24) (Pinecone,4753.09)};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Perbandingan total median antar database pada \QwenEmb{}}
+  \label{fig:totalmedian}
+\end{figure}
+
+Total median seluruh database berada pada rentang sekitar 3.97 sampai 4.75 detik. Qdrant memiliki total median terendah sebesar 3970.85 ms, diikuti ChromaDB sebesar 4023.32 ms dan LanceDB sebesar 4040.94 ms. Pinecone memiliki total median tertinggi sebesar 4753.09 ms. Perbedaan retrieval antar database sebesar puluhan hingga ratusan milidetik tidak terlihat sebesar perbedaan pada retrieval murni karena komponen LLM menyumbang sebagian besar total waktu. Walaupun demikian, urutan total median tetap mengikuti urutan kecepatan retrieval secara umum, sehingga database dengan retrieval lebih cepat tetap memberikan pengalaman pengguna yang sedikit lebih responsif pada kondisi umum.
+
+Variabilitas total waktu respons juga memberikan informasi penting. Standar deviasi total pada database lokal berada pada kisaran 1360 sampai 1468 ms, yaitu SQLite 1360.08 ms, LanceDB 1373.57 ms, Qdrant 1398.12 ms, ChromaDB 1399.43 ms, dan PostgreSQL 1468.24 ms. Dengan rata-rata total sekitar 4.3 sampai 4.8 detik, nilai tersebut setara koefisien variasi sekitar 0.28 sampai 0.32, yang menunjukkan distribusi yang relatif konsisten. Sebaliknya, Pinecone memiliki standar deviasi total 2936.26 ms atau koefisien variasi sekitar 0.57. Nilai ini jauh lebih tinggi daripada database lokal dan mengonfirmasi bahwa total respons Pinecone lebih fluktuatif, terutama karena dipengaruhi lonjakan latensi jaringan yang sesekali terjadi.
+
+\section{Analisis Proporsi Waktu Retrieval terhadap Total Respons}
+\label{sec:proporsiretrievaltotal}
+
+Untuk memahami pengaruh database secara lebih tepat, waktu retrieval perlu dibandingkan dengan total waktu respons. Jika proporsi retrieval besar, optimasi database akan berdampak besar terhadap total respons. Sebaliknya, jika proporsi retrieval kecil, optimasi database tetap berguna tetapi dampaknya dapat tertutup oleh waktu generasi LLM. Tabel \ref{tb:proporsiretrievaltotal} menampilkan proporsi retrieval mean terhadap total mean.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Proporsi retrieval mean terhadap total mean}
+  \label{tb:proporsiretrievaltotal}
+\begin{tabular}{|P{0.20\textwidth}|r|r|r|}
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Database} & \textbf{Retr. Mean} & \textbf{Total Mean} & \textbf{Proporsi} \\
+  \rowcolor[HTML]{C0C0C0}
+  & \textbf{(ms)} & \textbf{(ms)} & \textbf{(\%)} \\
+  \hline
+  ChromaDB & 110.36 & 4325.98 & 2.55 \\
+  \hline
+  Qdrant & 121.74 & 4317.22 & 2.82 \\
+  \hline
+  LanceDB & 160.52 & 4322.80 & 3.71 \\
+  \hline
+  PostgreSQL & 260.24 & 4684.84 & 5.56 \\
+  \hline
+  SQLite & 530.52 & 4797.94 & 11.06 \\
+  \hline
+  Pinecone & 752.27 & 5193.44 & 14.49 \\
+  \hline
+\end{tabular}
+\end{table}
+
+Hasil pada Tabel \ref{tb:proporsiretrievaltotal} memberikan implikasi penting. Pada database berbasis ANN lokal seperti ChromaDB dan Qdrant, retrieval hanya menyumbang sekitar 2.5 sampai 2.8\% dari total respons, sehingga bottleneck utama berada pada generasi jawaban oleh LLM. Pada SQLite dan Pinecone, proporsi retrieval naik menjadi sekitar 11\% dan 14.5\%, sehingga pemilihan database masih cukup terlihat pada total respons. Temuan ini menunjukkan bahwa pada konfigurasi embedding yang sama, peningkatan performa berikutnya lebih banyak ditentukan oleh optimasi generasi jawaban, kecuali pada database dengan retrieval yang relatif lambat. Optimasi generasi jawaban dapat dilakukan melalui penyederhanaan prompt, penyesuaian jumlah dokumen konteks, penggunaan caching, atau pemilihan model LLM yang lebih ringan apabila kebutuhan sistem lebih mengutamakan kecepatan respons.
+
+\section{Analisis Sensitivitas Top-K}
+\label{sec:analisistopk}
+
+Pengujian sensitivitas Top-K dilakukan untuk mengetahui dampak perubahan jumlah dokumen yang diambil terhadap waktu retrieval. Nilai Top-K yang diuji adalah 1, 2, 3, 5, 8, 10, 15, dan 20. Setiap nilai Top-K dievaluasi menggunakan 100 kueri dengan 5 repetisi, sehingga skala pengujian sebanding dengan benchmark utama. Tabel \ref{tb:topk} menampilkan hasil lengkap untuk setiap database dan Gambar \ref{fig:topk} memvisualisasikan trennya.
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\begin{table}[!htbp]
+  \centering
+  \caption{Sensitivitas Top-K berdasarkan mean retrieval (ms)}
+  \label{tb:topk}
+  \resizebox{\textwidth}{!}{%
+\begin{tabular}{|P{0.16\textwidth}|r|r|r|r|r|r|r|r|}
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Database} & \textbf{K1} & \textbf{K2} & \textbf{K3} & \textbf{K5} & \textbf{K8} & \textbf{K10} & \textbf{K15} & \textbf{K20} \\
+  \hline
+  ChromaDB & 111.95 & 111.80 & 113.14 & 113.69 & 113.10 & 112.56 & 112.48 & 113.00 \\
+  \hline
+  Qdrant & 129.01 & 129.91 & 129.20 & 130.09 & 129.56 & 129.04 & 129.98 & 130.56 \\
+  \hline
+  LanceDB & 188.88 & 189.74 & 193.94 & 198.05 & 201.00 & 197.85 & 204.23 & 212.39 \\
+  \hline
+  PostgreSQL & 263.35 & 265.16 & 267.77 & 270.45 & 271.72 & 269.01 & 273.20 & 276.53 \\
+  \hline
+  SQLite & 541.61 & 542.71 & 537.39 & 531.96 & 533.79 & 532.63 & 530.16 & 528.25 \\
+  \hline
+  Pinecone & 539.47 & 554.58 & 586.59 & 582.24 & 580.12 & 582.84 & 679.50 & 768.48 \\
+  \hline
+\end{tabular}}
+\end{table}
+\endgroup
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      width=0.92\textwidth,
+      height=0.48\textwidth,
+      xlabel={Top-K},
+      ylabel={Mean retrieval (ms)},
+      xtick={1,2,3,5,8,10,15,20},
+      ymin=0,
+      ymax=820,
+      legend style={at={(0.5,-0.20)},anchor=north,legend columns=3,font=\scriptsize},
+      grid=major,
+      mark size=1.5pt
+    ]
+      \addplot coordinates {(1,111.95)(2,111.80)(3,113.14)(5,113.69)(8,113.10)(10,112.56)(15,112.48)(20,113.00)};
+      \addplot coordinates {(1,129.01)(2,129.91)(3,129.20)(5,130.09)(8,129.56)(10,129.04)(15,129.98)(20,130.56)};
+      \addplot coordinates {(1,188.88)(2,189.74)(3,193.94)(5,198.05)(8,201.00)(10,197.85)(15,204.23)(20,212.39)};
+      \addplot coordinates {(1,263.35)(2,265.16)(3,267.77)(5,270.45)(8,271.72)(10,269.01)(15,273.20)(20,276.53)};
+      \addplot coordinates {(1,541.61)(2,542.71)(3,537.39)(5,531.96)(8,533.79)(10,532.63)(15,530.16)(20,528.25)};
+      \addplot coordinates {(1,539.47)(2,554.58)(3,586.59)(5,582.24)(8,580.12)(10,582.84)(15,679.50)(20,768.48)};
+      \legend{ChromaDB,Qdrant,LanceDB,PostgreSQL,SQLite,Pinecone}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Tren \textit{retrieval} terhadap Top-K pada \QwenEmb{}}
+  \label{fig:topk}
+\end{figure}
+
+Hasil pengujian menunjukkan bahwa ChromaDB dan Qdrant paling stabil terhadap perubahan Top-K, dengan nilai yang nyaris konstan dari Top-K 1 sampai Top-K 20. SQLite juga relatif datar, bahkan sedikit menurun, karena biaya pencariannya didominasi oleh pemindaian data, bukan oleh jumlah dokumen yang dikembalikan. LanceDB dan \PgVec{} menunjukkan kenaikan ringan seiring bertambahnya Top-K. Pinecone menunjukkan pola yang berbeda, yaitu relatif stabil hingga Top-K 10 kemudian naik tajam pada Top-K 15 dan 20 (dari sekitar 583 ms menjadi 768 ms). Kenaikan ini menunjukkan bahwa pengembalian lebih banyak dokumen melalui jaringan menambah biaya transfer pada layanan cloud, sedangkan pada database lokal dampaknya kecil.
+
+Kestabilan antar lima \textit{run} pada setiap nilai Top-K juga memperkuat keandalan hasil ini. Standar deviasi waktu retrieval antar run pada ChromaDB berada pada kisaran 0.37 sampai 4.18 ms dan pada Qdrant 0.61 sampai 1.60 ms, sehingga keduanya tergolong sangat konsisten. \PgVec{} berada pada kisaran 0.29 sampai 8.66 ms dan LanceDB 4.72 sampai 12.63 ms. SQLite memiliki variasi lebih besar pada kisaran 8.03 sampai 18.63 ms, sedangkan Pinecone paling tidak konsisten dengan standar deviasi 9.60 sampai 48.78 ms. Pola ini sejalan dengan temuan pada benchmark utama, yaitu database lokal berbasis indeks ANN memberikan waktu retrieval yang paling dapat diprediksi, sedangkan Pinecone paling dipengaruhi oleh fluktuasi jaringan.
+
+Tangkapan layar tren Top-K dan rincian hasil per database dari aplikasi benchmark ditampilkan pada Gambar \ref{fig:graphscale} dan Gambar \ref{fig:scaleresult}. Kedua tangkapan layar diambil pada run benchmark utama sehingga hanya menampilkan enam database utama, tanpa data Firebase dan Supabase yang dibahas pada Subbab \ref{sec:pengujiancloud}. Pada Gambar \ref{fig:graphscale} terlihat jelas bahwa garis Pinecone naik tajam pada Top-K tinggi, sedangkan garis ChromaDB dan Qdrant tetap mendatar di bagian bawah grafik.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{gambar/graph_scale.png}
+  \caption{Tangkapan layar tren waktu \textit{retrieval} terhadap Top-K dari aplikasi benchmark (hanya enam database utama, tanpa data Firebase dan Supabase)}
+  \label{fig:graphscale}
+\end{figure}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{gambar/result_scale_1.png}
+  \vspace{2pt}
+  \includegraphics[width=\textwidth]{gambar/result_scale_2.png}
+  \caption{Tangkapan layar rincian sensitivitas Top-K per database dari aplikasi benchmark (hanya enam database utama, tanpa data Firebase dan Supabase)}
+  \label{fig:scaleresult}
+\end{figure}
+
+\section{Analisis Indikasi Skalabilitas Corpus}
+\label{sec:analisisskalabilitascorpus}
+
+Pengujian indikasi skalabilitas corpus dilakukan dengan mengubah jumlah dokumen pada corpus menjadi 20, 40, 60, 80, dan 100 dokumen, yang setara dengan 984 sampai 15.631 \textit{chunk}. Setiap ukuran corpus dievaluasi menggunakan 100 kueri dengan 5 repetisi. Tujuan pengujian ini adalah melihat apakah penambahan corpus menyebabkan perubahan waktu retrieval yang berarti. Tabel \ref{tb:skalabilitaskorpus} menampilkan hasil lengkap dan Gambar \ref{fig:skalabilitaskorpus} memvisualisasikan trennya.
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{table}[!htbp]
+  \centering
+  \caption{Indikasi skalabilitas corpus berdasarkan mean retrieval (ms)}
+  \label{tb:skalabilitaskorpus}
+\begin{tabular}{|P{0.16\textwidth}|r|r|r|r|r|}
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Database} & \textbf{20 Dok} & \textbf{40 Dok} & \textbf{60 Dok} & \textbf{80 Dok} & \textbf{100 Dok} \\
+  \hline
+  ChromaDB & 111.53 & 112.09 & 112.18 & 112.58 & 112.32 \\
+  \hline
+  Qdrant & 129.43 & 128.35 & 131.13 & 131.55 & 131.74 \\
+  \hline
+  LanceDB & 122.97 & 144.82 & 156.73 & 178.72 & 190.63 \\
+  \hline
+  PostgreSQL & 142.96 & 169.13 & 203.39 & 246.25 & 265.01 \\
+  \hline
+  SQLite & 130.95 & 231.52 & 283.80 & 402.10 & 461.74 \\
+  \hline
+  Pinecone & 564.05 & 576.65 & 538.44 & 553.06 & 543.56 \\
+  \hline
+\end{tabular}
+\end{table}
+\endgroup
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      width=0.92\textwidth,
+      height=0.48\textwidth,
+      xlabel={Jumlah dokumen pada corpus},
+      ylabel={Mean retrieval (ms)},
+      xtick={20,40,60,80,100},
+      ymin=0,
+      ymax=620,
+      legend style={at={(0.5,-0.20)},anchor=north,legend columns=3,font=\scriptsize},
+      grid=major,
+      mark size=1.5pt
+    ]
+      \addplot coordinates {(20,111.53)(40,112.09)(60,112.18)(80,112.58)(100,112.32)};
+      \addplot coordinates {(20,129.43)(40,128.35)(60,131.13)(80,131.55)(100,131.74)};
+      \addplot coordinates {(20,122.97)(40,144.82)(60,156.73)(80,178.72)(100,190.63)};
+      \addplot coordinates {(20,142.96)(40,169.13)(60,203.39)(80,246.25)(100,265.01)};
+      \addplot coordinates {(20,130.95)(40,231.52)(60,283.80)(80,402.10)(100,461.74)};
+      \addplot coordinates {(20,564.05)(40,576.65)(60,538.44)(80,553.06)(100,543.56)};
+      \legend{ChromaDB,Qdrant,LanceDB,PostgreSQL,SQLite,Pinecone}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Indikasi skalabilitas corpus pada \QwenEmb{}}
+  \label{fig:skalabilitaskorpus}
+\end{figure}
+
+Pengujian skalabilitas corpus memberikan pemisahan karakteristik yang paling jelas di antara seluruh pengujian. ChromaDB dan Qdrant nyaris datar ketika corpus bertambah dari 984 menjadi 15.631 \textit{chunk}, masing-masing hanya berubah dari sekitar 111.5 menjadi 112.3 ms dan dari 129.4 menjadi 131.7 ms. Pola datar ini konsisten dengan penggunaan indeks ANN yang secara teori memiliki kompleksitas pencarian mendekati logaritmik; meskipun demikian, karena waktu retrieval juga mencakup komponen tetap seperti pembuatan \textit{query embedding}, tren ini dibaca sebagai indikasi konsistensi dengan perilaku indeks ANN, bukan sebagai pengukuran kompleksitas algoritmik secara langsung. Sebaliknya, SQLite menunjukkan kenaikan paling tajam, yaitu dari 130.95 ms menjadi 461.74 ms (sekitar 3.5 kali), karena pencariannya mendekati pemindaian linear tanpa indeks ANN khusus. \PgVec{} naik sekitar 1.85 kali (dari 142.96 menjadi 265.01 ms) dan LanceDB naik sekitar 1.55 kali, menunjukkan ketergantungan moderat terhadap ukuran corpus. Pinecone relatif datar pada kisaran 538 sampai 577 ms, tetapi pada level baseline yang tinggi karena latensi jaringan. Pola ini menjadikan pengujian skalabilitas corpus sebagai pembeda utama antara database yang paling stabil pada rentang corpus yang diuji hingga 15.631 \textit{chunk} (ChromaDB dan Qdrant) dan database yang waktunya tumbuh seiring corpus (SQLite dan, pada tingkat lebih ringan, \PgVec{} serta LanceDB).
+
+Perilaku serupa juga terlihat pada P95 retrieval seiring pertumbuhan corpus, sebagaimana ditunjukkan pada Tabel \ref{tb:skalabilitaskorpusp95}. ChromaDB dan Qdrant mempertahankan P95 yang nyaris datar, masing-masing sekitar 119 ms dan 142 sampai 147 ms pada seluruh ukuran corpus. Sebaliknya, P95 SQLite tumbuh paling tajam dari 137.57 ms pada 20 dokumen menjadi 497.55 ms pada 100 dokumen, diikuti \PgVec{} yang naik dari 157.15 ms menjadi 277.49 ms. Kenaikan pada P95 ini menegaskan bahwa database tanpa indeks ANN khusus tidak hanya melambat pada rata-rata, tetapi juga pada kondisi lambatnya ketika corpus membesar.
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{table}[!htbp]
+  \centering
+  \caption{Indikasi skalabilitas corpus berdasarkan P95 retrieval (ms)}
+  \label{tb:skalabilitaskorpusp95}
+\begin{tabular}{|P{0.16\textwidth}|r|r|r|r|r|}
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Database} & \textbf{20 Dok} & \textbf{40 Dok} & \textbf{60 Dok} & \textbf{80 Dok} & \textbf{100 Dok} \\
+  \hline
+  ChromaDB & 118.88 & 119.10 & 120.18 & 119.59 & 119.10 \\
+  \hline
+  Qdrant & 141.77 & 141.87 & 143.03 & 143.24 & 146.90 \\
+  \hline
+  LanceDB & 130.99 & 152.53 & 164.17 & 185.73 & 196.77 \\
+  \hline
+  PostgreSQL & 157.15 & 191.01 & 216.29 & 253.37 & 277.49 \\
+  \hline
+  SQLite & 137.57 & 242.19 & 306.65 & 436.90 & 497.55 \\
+  \hline
+  Pinecone & 769.58 & 894.75 & 738.41 & 678.34 & 774.71 \\
+  \hline
+\end{tabular}
+\end{table}
+\endgroup
+
+\section{Analisis Skalabilitas Pengguna Konkuren}
+\label{sec:analisiskonkuren}
+
+Pengujian pengguna konkuren dilakukan untuk mengamati perilaku database ketika beberapa pengguna mengakses sistem secara bersamaan. Tingkat konkurensi yang diuji adalah 1, 3, dan 5 pengguna, dengan masing-masing pengguna mengirimkan 3 kueri, dan setiap tingkat konkurensi dijalankan sebanyak 5 \textit{run}. Dengan demikian, jumlah total permintaan pada setiap tingkat adalah 5 run dikalikan jumlah pengguna dikalikan 3 kueri, misalnya 75 permintaan pada tingkat 5 pengguna. Nilai latensi dan throughput yang dilaporkan merupakan agregat rata-rata antar run, sedangkan \textit{error rate} dihitung terhadap jumlah total permintaan; sebagai contoh, error 1.33\% pada SQLite setara dengan satu kegagalan dari 75 permintaan. Nilai P95 dan P99 pada pengujian ini merupakan rata-rata dari persentil per run, dan setiap run hanya berisi 3 sampai 15 permintaan, sehingga metrik \textit{tail latency} pada bagian ini dibaca sebagai indikasi, bukan sebagai estimasi persentil pada populasi permintaan yang besar. Tingkat konkurensi sengaja dibatasi sampai 5 pengguna dengan 3 kueri per pengguna, bukan 100 kueri penuh seperti pada benchmark utama, karena keterbatasan perangkat keras pengujian: klien benchmark, keenam database, dan layanan Ollama yang membuat \textit{query embedding} seluruhnya berjalan pada satu host yang sama (AMD Ryzen 5 7500F, RAM 32 GB, RTX 5070 12 GB VRAM). Setiap permintaan konkuren memicu pembuatan embedding \QwenEmb{} pada satu GPU yang sama; selama pengujian konkuren, model embedding menempati sekitar 7 GB dari 12 GB VRAM yang tersedia, sedangkan pemakaian RAM sistem terukur pada kisaran 12.1 sampai 15.8 GB (Tabel \ref{tb:konkurenresource}). Pada tingkat konkurensi atau jumlah kueri yang jauh lebih besar, antrean embedding pada GPU tunggal dan kejenuhan sumber daya host akan mendominasi pengukuran, sehingga hasilnya lebih mencerminkan keterbatasan mesin klien daripada kemampuan database yang dibandingkan. Pengujian ini bersifat \textit{retrieval-only} sehingga fokus pada kemampuan database melayani pencarian secara paralel, diukur melalui rata-rata latensi, P95 latensi, \textit{throughput}, dan \textit{error rate}. Tabel \ref{tb:konkuren} menampilkan hasil lengkap dan Gambar \ref{fig:konkurenthroughput} memvisualisasikan throughput.
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\begin{table}[!htbp]
+  \centering
+  \caption{Hasil pengujian pengguna konkuren}
+  \label{tb:konkuren}
+  \resizebox{\textwidth}{!}{%
+\begin{tabular}{|P{0.14\textwidth}|r|r|r|r|r|}
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Database} & \textbf{Pengguna} & \textbf{Latensi Mean (ms)} & \textbf{Latensi P95 (ms)} & \textbf{Throughput (rps)} & \textbf{Error (\%)} \\
+  \hline
+  ChromaDB & 1 & 116.35 & 120.40 & 8.60 & 0.00 \\
+  ChromaDB & 3 & 131.95 & 155.84 & 21.31 & 0.00 \\
+  ChromaDB & 5 & 157.29 & 210.68 & 28.96 & 0.00 \\
+  \hline
+  Qdrant & 1 & 129.41 & 135.88 & 7.73 & 0.00 \\
+  Qdrant & 3 & 150.00 & 173.08 & 18.94 & 0.00 \\
+  Qdrant & 5 & 173.63 & 222.45 & 26.73 & 0.00 \\
+  \hline
+  LanceDB & 1 & 209.87 & 216.20 & 4.77 & 0.00 \\
+  LanceDB & 3 & 412.94 & 542.20 & 7.15 & 0.00 \\
+  LanceDB & 5 & 538.18 & 749.61 & 8.55 & 0.00 \\
+  \hline
+  PostgreSQL & 1 & 334.63 & 451.04 & 3.16 & 0.00 \\
+  PostgreSQL & 3 & 334.67 & 392.62 & 8.61 & 0.00 \\
+  PostgreSQL & 5 & 370.77 & 436.38 & 12.71 & 0.00 \\
+  \hline
+  Pinecone & 1 & 648.14 & 928.09 & 1.79 & 0.00 \\
+  Pinecone & 3 & 619.99 & 1144.43 & 4.65 & 0.00 \\
+  Pinecone & 5 & 614.71 & 1213.00 & 6.97 & 0.00 \\
+  \hline
+  SQLite & 1 & 528.29 & 540.85 & 1.89 & 0.00 \\
+  SQLite & 3 & 5981.67 & 10077.38 & 0.43 & 0.00 \\
+  SQLite & 5 & 18568.39 & 37008.39 & 0.22 & 1.33 \\
+  \hline
+\end{tabular}}
+\end{table}
+\endgroup
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      width=0.92\textwidth,
+      height=0.48\textwidth,
+      xlabel={Jumlah pengguna konkuren},
+      ylabel={Throughput (rps)},
+      xtick={1,3,5},
+      ymin=0,
+      ymax=33,
+      legend style={at={(0.5,-0.22)},anchor=north,legend columns=3,font=\scriptsize},
+      grid=major,
+      mark size=1.5pt
+    ]
+      \addplot coordinates {(1,8.60)(3,21.31)(5,28.96)};
+      \addplot coordinates {(1,7.73)(3,18.94)(5,26.73)};
+      \addplot coordinates {(1,4.77)(3,7.15)(5,8.55)};
+      \addplot coordinates {(1,3.16)(3,8.61)(5,12.71)};
+      \addplot coordinates {(1,1.89)(3,0.43)(5,0.22)};
+      \addplot coordinates {(1,1.79)(3,4.65)(5,6.97)};
+      \legend{ChromaDB,Qdrant,LanceDB,PostgreSQL,SQLite,Pinecone}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Throughput terhadap jumlah pengguna konkuren pada \QwenEmb{}}
+  \label{fig:konkurenthroughput}
+\end{figure}
+
+Pengujian pengguna konkuren memperkuat pemisahan karakteristik yang muncul pada pengujian corpus. ChromaDB dan Qdrant menunjukkan skalabilitas terbaik, dengan throughput naik dari sekitar 8.6 dan 7.7 rps pada satu pengguna menjadi 29.0 dan 26.7 rps pada lima pengguna, sementara latensi tetap rendah dan error rate nol. \PgVec{} mempertahankan latensi yang stabil (sekitar 335 sampai 371 ms) dengan throughput naik menjadi 12.71 rps tanpa error, menunjukkan kemampuan menangani beban paralel meskipun throughput-nya lebih rendah daripada ChromaDB dan Qdrant. LanceDB mengalami kenaikan latensi yang cukup besar (dari 209.87 ms menjadi 538.18 ms) sehingga throughput-nya hanya mencapai 8.55 rps. Pinecone memiliki latensi yang relatif datar tetapi tinggi (sekitar 615 sampai 648 ms) dengan throughput terbatas hingga 6.97 rps, sesuai dengan karakteristik layanan cloud yang dibatasi oleh komunikasi jaringan.
+
+Temuan paling penting pada pengujian ini adalah penurunan tajam performa SQLite di bawah beban konkuren. Pada satu pengguna, SQLite masih melayani kueri pada 528.29 ms, tetapi pada tiga pengguna latensinya melonjak menjadi 5981.67 ms dan pada lima pengguna mencapai 18568.39 ms dengan P95 sebesar 37008.39 ms. Pada saat yang sama, throughput-nya justru turun dari 1.89 rps menjadi 0.22 rps dan mulai muncul error sebesar 1.33\%. Pola ini konsisten dengan keterbatasan SQLite dalam menangani akses paralel karena mekanisme penguncian pada satu berkas basis data. Dengan demikian, walaupun SQLite layak untuk skenario pengguna tunggal, database ini tidak sesuai untuk sistem helpdesk yang harus melayani banyak pengguna secara bersamaan.
+
+Pemantauan sumber daya sisi host selama pengujian konkuren dirangkum pada Tabel \ref{tb:konkurenresource}, yang juga menampilkan P99 latensi sebagai indikator kondisi paling lambat. Penggunaan CPU rata-rata meningkat seiring bertambahnya pengguna, misalnya pada ChromaDB dari sekitar 19\% pada satu pengguna menjadi sekitar 33\% pada lima pengguna, sedangkan penggunaan RAM host relatif stabil pada kisaran 12 sampai 16 GB. Utilisasi GPU diukur melalui \textit{sampling} nvidia-smi dan pada pengujian \textit{retrieval-only} yang singkat dapat tampak rendah karena lonjakan \textit{embedding} terjadi di antara interval \textit{sampling}, sehingga angka GPU pada pengujian ini diperlakukan sebagai perkiraan. P99 latensi memperjelas perbedaan kondisi terburuk antar database: ChromaDB dan Qdrant tetap di bawah 240 ms pada lima pengguna, sedangkan SQLite mencapai 41064.32 ms. Karena metrik sumber daya bersifat sisi host dan tidak mencakup sumber daya server pada layanan terkelola seperti Pinecone, metrik ini dibaca sebagai pelengkap, bukan sebagai dasar utama perbandingan.
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\begin{table}[!htbp]
+  \centering
+  \caption{Penggunaan sumber daya sisi host dan P99 latensi pada pengujian konkuren}
+  \label{tb:konkurenresource}
+  \resizebox{\textwidth}{!}{%
+\begin{tabular}{|P{0.14\textwidth}|r|r|r|r|r|}
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Database} & \textbf{Pengguna} & \textbf{P99 (ms)} & \textbf{CPU (\%)} & \textbf{RAM (GB)} & \textbf{GPU (\%)} \\
+  \hline
+  ChromaDB & 1 & 120.86 & 18.87 & 15.8 & 41.40 \\
+  ChromaDB & 3 & 162.85 & 24.87 & 15.8 & 8.80 \\
+  ChromaDB & 5 & 223.25 & 32.66 & 15.8 & 20.50 \\
+  \hline
+  Qdrant & 1 & 136.47 & 13.81 & 13.7 & 2.50 \\
+  Qdrant & 3 & 176.32 & 21.34 & 13.4 & 7.30 \\
+  Qdrant & 5 & 235.25 & 26.71 & 13.2 & 10.50 \\
+  \hline
+  LanceDB & 1 & 216.95 & 15.43 & 13.7 & 6.40 \\
+  LanceDB & 3 & 544.40 & 32.34 & 13.4 & 16.43 \\
+  LanceDB & 5 & 753.38 & 42.90 & 13.2 & 18.00 \\
+  \hline
+  PostgreSQL & 1 & 467.28 & 11.94 & 13.5 & 11.87 \\
+  PostgreSQL & 3 & 397.84 & 26.86 & 13.2 & 10.40 \\
+  PostgreSQL & 5 & 448.05 & 41.75 & 13.3 & 20.92 \\
+  \hline
+  SQLite & 1 & 541.47 & 12.65 & 13.7 & 8.03 \\
+  SQLite & 3 & 10329.25 & 18.70 & 13.9 & 10.95 \\
+  SQLite & 5 & 41064.32 & 22.38 & 14.2 & 5.84 \\
+  \hline
+  Pinecone & 1 & 966.27 & 8.42 & 12.1 & 1.73 \\
+  Pinecone & 3 & 1268.93 & 11.86 & 12.1 & 6.63 \\
+  Pinecone & 5 & 1457.08 & 17.88 & 12.1 & 7.87 \\
+  \hline
+\end{tabular}}
+\end{table}
+\endgroup
+
+\FloatBarrier
+
+\subsection{Analisis Skenario Kapasitas RAM 16 GB}
+\label{subsec:analisisram16gb}
+
+Seluruh benchmark pada penelitian ini dijalankan pada mesin dengan kapasitas memori utama 32 GB sebagaimana diuraikan pada Bab III. Subbab ini menganalisis pertanyaan lanjutan mengenai apakah hasil benchmark akan berubah apabila kapasitas memori host hanya 16 GB, yaitu setengah dari kapasitas yang digunakan. Analisis ini bersifat ekstrapolasi berbasis data pemantauan sumber daya pada Tabel \ref{tb:konkurenresource}, bukan hasil eksekusi ulang benchmark pada mesin 16 GB, sehingga kesimpulannya dibaca sebagai perkiraan beralasan atas skenario tersebut.
+
+Data pemantauan menunjukkan penggunaan RAM host total selama pengujian konkuren berada pada kisaran 12.1 sampai 15.8 GB. Angka tersebut merupakan penggunaan memori seluruh sistem, yang mencakup sistem operasi, aplikasi benchmark berbasis Streamlit dan LangChain, runtime Ollama yang memuat model gemma4:e4b dan \QwenEmb{}, serta layanan database lokal termasuk kontainer Qdrant dan \PgVec{}. Kontribusi data vektor terhadap kebutuhan memori justru kecil: pada corpus terbesar, 15.631 \textit{chunk} berdimensi 4096 dengan presisi 32-bit hanya membutuhkan sekitar 0.26 GB, sehingga bahkan dengan \textit{overhead} indeks HNSW kebutuhan seluruh penyimpanan vektor lokal tetap jauh di bawah 2 GB. Dengan demikian, tekanan memori pada benchmark ini didominasi oleh runtime model, bukan oleh database yang dibandingkan; kedua model berbagi satu GPU dengan VRAM 12 GB sehingga sebagian kebutuhan memuat dan menukar model ditanggung oleh RAM host.
+
+Apabila kapasitas memori host diturunkan menjadi 16 GB, penggunaan puncak terukur sebesar 15.8 GB praktis menyamai kapasitas total, sehingga sistem operasi diperkirakan mulai melakukan \textit{paging} ke penyimpanan sekunder. Kondisi ini berdampak pada tiga hal. Pertama, waktu \textit{embedding} kueri dan waktu generasi LLM berisiko membengkak dan menjadi tidak stabil karena bobot model yang tergeser ke berkas \textit{page} harus dimuat ulang; karena waktu retrieval pada penelitian ini mencakup pembuatan \textit{query embedding}, inflasi tersebut ikut mencemari metrik retrieval seluruh database. Kedua, menyusutnya \textit{page cache} sistem operasi memberikan penalti tambahan bagi database berbasis berkas yang mengandalkan cache tersebut, yaitu LanceDB, SQLite dengan pemindaian \textit{exact} pada tingkat aplikasi, dan berkas persisten ChromaDB. Ketiga, hasil fase pengguna konkuren akan lebih mencerminkan kejenuhan memori mesin klien daripada karakteristik database yang diuji, sejalan dengan argumen keterbatasan satu host yang telah diuraikan pada Subbab \ref{sec:keterbatasanpengujian}.
+
+Berdasarkan analisis tersebut, pada mesin 16 GB benchmark kemungkinan masih dapat diselesaikan pada beban ringan dengan urutan peringkat antar database yang secara kualitatif serupa, karena \textit{working set} data vektor sendiri kecil. Namun angka latensi absolut, \textit{tail latency}, dan hasil fase konkuren tidak lagi dapat diandalkan karena berpotensi didominasi tekanan memori host. Kapasitas 32 GB yang digunakan memberikan ruang kosong sekitar dua kali lipat dari kebutuhan puncak terukur, dan ruang inilah yang memastikan memori tidak menjadi variabel pengganggu (\textit{confounding variable}) dalam perbandingan antar database.
+
+\section{Analisis Tail Latency dan Outlier}
+\label{sec:analisistaillatencyoutlier}
+
+Selain rata-rata dan median, P95 serta nilai maksimum penting untuk dibahas karena sistem helpdesk digunakan secara interaktif. Pengguna tidak hanya merasakan performa rata-rata, tetapi juga merasakan kasus lambat ketika sistem membutuhkan waktu jauh lebih lama daripada biasanya. Tabel \ref{tb:taillatency} menampilkan median, P95, minimum, dan maksimum total waktu respons.
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{table}[!htbp]
+  \centering
+  \caption{Ringkasan tail latency dan rentang total waktu respons (ms)}
+  \label{tb:taillatency}
+  \resizebox{\textwidth}{!}{%
+\begin{tabular}{|P{0.16\textwidth}|r|r|r|r|}
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Database} & \textbf{Total Med.} & \textbf{Total P95} & \textbf{Min Total} & \textbf{Max Total} \\
+  \hline
+  ChromaDB & 4023.32 & 7164.28 & 1806.70 & 9665.42 \\
+  \hline
+  Qdrant & 3970.85 & 7034.78 & 1786.99 & 10804.33 \\
+  \hline
+  LanceDB & 4040.94 & 6993.03 & 1839.83 & 11231.29 \\
+  \hline
+  PostgreSQL & 4354.19 & 7563.70 & 2102.21 & 13121.33 \\
+  \hline
+  SQLite & 4508.24 & 7546.15 & 2319.52 & 9526.99 \\
+  \hline
+  Pinecone & 4753.09 & 8012.53 & 2227.56 & 59415.66 \\
+  \hline
+\end{tabular}}
+\end{table}
+\endgroup
+
+Tabel \ref{tb:taillatency} memperlihatkan bahwa P95 total seluruh database berada pada kisaran 7.0 sampai 8.0 detik, dengan LanceDB dan Qdrant paling rendah serta Pinecone paling tinggi. Nilai maksimum total pada sebagian besar database berada di bawah 13.2 detik. Pengecualian yang menonjol adalah Pinecone, yang memiliki nilai maksimum 59415.66 ms atau hampir 60 detik, jauh di atas P95-nya. Pada data mentah, outlier tersebut hampir seluruhnya berasal dari sisi retrieval, yaitu 56389.56 ms waktu retrieval (sekitar 94.9\% dari total) berbanding 3026.10 ms waktu LLM, sehingga outlier ini lebih tepat dibaca sebagai lonjakan pada jalur retrieval layanan cloud, yang mencakup pembuatan \textit{query embedding}, komunikasi API, \textit{similarity search}, dan pengembalian dokumen. Karena nilai maksimum yang sangat tinggi hanya muncul pada Pinecone, analisis utama tidak hanya menggunakan mean total, tetapi juga median total dan P95 total agar tidak terdistorsi oleh outlier. Pada sistem produksi, kondisi seperti ini dapat dikurangi dengan \textit{timeout}, pembatasan panjang jawaban, manajemen antrean, caching, dan pemisahan resource antara proses retrieval dan proses generasi LLM.
+
+\section{Analisis Kualitas Retrieval dan Jawaban}
+\label{sec:analisiskualitas}
+
+Kualitas dievaluasi menggunakan kerangka DeepEval pada subset 10 kueri untuk setiap database. Metrik yang digunakan adalah answer relevancy, faithfulness, contextual relevancy, contextual precision, dan contextual recall, dengan rentang nilai 0 sampai 1. Untuk menjaga konsistensi, jawaban yang dievaluasi dihasilkan pada temperatur 0.1, sedangkan model penilai (\textit{LLM judge}) pada DeepEval dijalankan pada temperatur 0.0. Evaluasi kualitas dibatasi pada subset 10 kueri, bukan 100 kueri penuh seperti pada pengujian kecepatan, karena keterbatasan perangkat keras: model penilai adalah LLM lokal yang sama dengan pembangkit jawaban (gemma4:e4b) dan berjalan pada satu GPU consumer 12 GB VRAM. Pada subset 10 kueri saja, evaluasi sudah mencakup 60 jawaban RAG (rata-rata sekitar 5 detik generasi per jawaban) dan 300 penilaian judge (10 kueri dikali 6 database dikali 5 metrik, dengan setiap metrik membutuhkan beberapa panggilan LLM). Memperluas ke 100 kueri berarti 600 jawaban dan 3.000 penilaian judge, sekitar sepuluh kali lipat waktu evaluasi; sebagai gambaran, evaluasi kualitas 10 kueri untuk satu database saja membutuhkan sekitar 13 menit pada perangkat pengujian, sehingga 100 kueri diperkirakan menghabiskan lebih dari 2 jam per database atau belasan jam untuk seluruh database, di luar benchmark kecepatan yang sudah berjalan sekitar 9.4 jam. Karena seluruh database menggunakan model embedding yang sama (\QwenEmb{}), perbedaan kualitas yang muncul diharapkan kecil dan lebih banyak berasal dari variasi penilaian \textit{LLM judge} pada subset kueri yang kecil. Tabel \ref{tb:deepeval} menampilkan hasil DeepEval.
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{table}[!htbp]
+  \centering
+  \caption{Kualitas retrieval dan jawaban berdasarkan DeepEval (10 kueri)}
+  \label{tb:deepeval}
+  \resizebox{\textwidth}{!}{%
+\begin{tabular}{|P{0.16\textwidth}|r|r|r|r|r|}
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Database} & \textbf{Ans. Rel.} & \textbf{Faith.} & \textbf{Ctx. Rel.} & \textbf{Ctx. Prec.} & \textbf{Ctx. Recall} \\
+  \hline
+  ChromaDB & 0.90 & 0.72 & 0.27 & 0.47 & 0.77 \\
+  \hline
+  Qdrant & 0.73 & 0.90 & 0.24 & 0.44 & 0.67 \\
+  \hline
+  LanceDB & 0.82 & 0.77 & 0.26 & 0.44 & 0.67 \\
+  \hline
+  PostgreSQL & 1.00 & 0.78 & 0.24 & 0.50 & 0.67 \\
+  \hline
+  SQLite & 1.00 & 0.80 & 0.24 & 0.46 & 0.67 \\
+  \hline
+  Pinecone & 0.80 & 0.77 & 0.26 & 0.47 & 0.80 \\
+  \hline
+\end{tabular}}
+\end{table}
+\endgroup
+
+Hasil DeepEval menunjukkan bahwa kualitas antar database berada pada rentang yang berdekatan. Answer relevancy berkisar 0.73 sampai 1.00, faithfulness 0.72 sampai 0.90, contextual precision 0.44 sampai 0.50, dan contextual recall 0.67 sampai 0.80. Contextual relevancy konsisten rendah pada kisaran 0.24 sampai 0.27 untuk seluruh database, yang menunjukkan bahwa sebagian besar konteks yang diambil mengandung informasi yang tidak seluruhnya relevan, walaupun konteks yang benar tetap sering ditemukan sebagaimana ditunjukkan oleh contextual recall yang lebih tinggi. Karena model embedding sama, perbedaan kecil antar database lebih tepat dibaca sebagai variasi penilaian pada subset 10 kueri, bukan sebagai keunggulan kualitas salah satu database. Skor pada bagian ini juga perlu dibaca sebagai skor otomatis yang bersifat eksploratif karena penilaian LLM \textit{judge} tidak selalu konsisten; sebagai contoh, pada salah satu kueri Pinecone mengenai jadwal Batch I insentif publikasi, jawaban sistem tidak memuat fakta kunci yang diharapkan (17 Maret sampai 6 April 2026), tetapi \textit{answer relevancy} dan \textit{contextual recall} tetap bernilai 1.0. Dengan demikian, pada subset terbatas ini tidak ditemukan bukti perbedaan kualitas yang berarti antar database, sehingga pemeringkatan kualitas antar database belum dapat disimpulkan secara andal dan keputusan pemilihan database dapat difokuskan pada aspek kecepatan dan skalabilitas.
+
+Rincian lengkap kesepuluh soal evaluasi, fakta kunci jawaban ideal, jawaban yang dihasilkan sistem pada setiap database, beserta skor kelima metrik untuk masing-masing jawaban disajikan pada Lampiran (Tabel \ref{tb:rinciankualitas}). Rincian tersebut memperlihatkan secara konkret perilaku penilaian yang dibahas di atas. Sebagai contoh, pada Soal 1 mengenai jadwal Batch I insentif publikasi terindeks dengan fakta kunci 17 Maret sampai 6 April 2026, hampir seluruh database mengembalikan jawaban ``10 Maret sampai 4 April 2026'' yang berasal dari tabel jadwal dokumen panduan lain; lima database tetap memperoleh \textit{answer relevancy} 1.00 karena jawaban tampak relevan terhadap pertanyaan, dan ketidaksesuaian fakta tersebut baru tertangkap oleh \textit{faithfulness} yang jatuh ke 0.00 pada empat database. Sebaliknya, pada Soal 2 mengenai insentif artikel Q1, keenam database utama menemukan fakta kunci Rp35.000.000 dengan \textit{contextual recall} 1.00. Pola ini menegaskan bahwa skor tinggi pada satu metrik tidak menjamin jawaban benar secara faktual, sehingga kelima metrik perlu dibaca bersama-sama.
+
+\section{Pengujian Tambahan pada Database Cloud}
+\label{sec:pengujiancloud}
+
+Di luar enam database utama, dua \textit{backend} cloud tambahan diuji untuk memperluas cakupan model \textit{deployment}, yaitu Firebase (Cloud Firestore) dan Supabase (PostgreSQL+pgvector terkelola, \textit{free tier}). Hasil keduanya dilaporkan pada bagian terpisah ini, bukan pada tabel perbandingan utama, karena kondisi pengujiannya tidak identik dengan benchmark utama. Cloud Firestore hanya mendukung vektor sampai 2048 dimensi, sehingga embedding \QwenEmb{} yang berdimensi asli 4096 harus direduksi dengan memotong 2048 dimensi pertama lalu menormalisasinya (normalisasi L2); representasi Firebase dengan demikian tidak identik dengan database lain yang memakai dimensi penuh. Selain itu, run Firebase dijalankan dengan konfigurasi yang lebih ringan, dan Supabase tidak berhasil menyelesaikan benchmark sama sekali. Perbedaan konfigurasi dirangkum pada Tabel \ref{tb:konfigurasicloud}.
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{table}[!htbp]
+  \centering
+  \caption{Perbedaan konfigurasi pengujian tambahan cloud terhadap benchmark utama}
+  \label{tb:konfigurasicloud}
+  \resizebox{\textwidth}{!}{%
+\begin{tabular}{|P{0.30\textwidth}|P{0.28\textwidth}|P{0.34\textwidth}|}
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Aspek} & \textbf{Benchmark Utama} & \textbf{Pengujian Cloud (Firebase)} \\
+  \hline
+  Dimensi embedding & 4096 (asli) & 2048 (dipotong + normalisasi L2, batas Firestore) \\
+  \hline
+  Repetisi speed test & 5 & 1 \\
+  \hline
+  Top-K utama & 5 & 2 \\
+  \hline
+  Run per tingkat konkurensi & 5 & 1 \\
+  \hline
+  Evaluasi kualitas & 10 kueri, Top-K utama & 10 kueri, Top-K 1 (run terpisah) \\
+  \hline
+  Ingesti & Satu kali & Bertahap lintas kuota tulis harian free tier (20.000 dokumen/hari) \\
+  \hline
+\end{tabular}}
+\end{table}
+\endgroup
+
+\subsection{Hasil Firebase (Cloud Firestore)}
+\label{subsec:hasilfirebase}
+
+Firebase menyelesaikan seluruh fase pengujian kecepatan pada 100 kueri yang sama dengan benchmark utama, dengan tingkat keberhasilan 100 dari 100 kueri. Ringkasan hasilnya ditampilkan pada Tabel \ref{tb:firebasespeed}.
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{table}[!htbp]
+  \centering
+  \caption{Ringkasan kecepatan Firebase (100 kueri, 1 repetisi, Top-K 2)}
+  \label{tb:firebasespeed}
+\begin{tabular}{|P{0.40\textwidth}|r|}
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Metrik} & \textbf{Nilai (ms)} \\
+  \hline
+  Retrieval mean & 613.12 \\
+  \hline
+  Retrieval P95 & 635.82 \\
+  \hline
+  Total mean & 4261.66 \\
+  \hline
+  Total median & 4301.19 \\
+  \hline
+  Total P95 & 6285.64 \\
+  \hline
+  LLM mean & 3648.54 \\
+  \hline
+\end{tabular}
+\end{table}
+\endgroup
+
+Rata-rata retrieval Firebase sebesar 613.12 ms berada pada kelas yang sama dengan Pinecone (752.27 ms pada benchmark utama), yaitu kelas layanan cloud yang setiap kuerinya menanggung \textit{round trip} jaringan dan overhead API. Angka Firebase yang sedikit lebih rendah perlu dibaca dengan hati-hati karena dua kondisi yang menguntungkannya: vektor yang dibandingkan hanya berdimensi 2048 (setengah dari beban komputasi dan transfer database lain) dan Top-K utama yang digunakan hanya 2. Pada pengujian sensitivitas Top-K (Tabel \ref{tb:firebasetopk}), nilai pada Top-K 5, yaitu 624.22 ms, adalah pembanding yang lebih adil terhadap tabel utama; kesimpulannya tidak berubah, Firebase tetap berada di antara SQLite dan Pinecone. Tren kenaikannya terhadap Top-K juga serupa dengan Pinecone, naik dari 609.62 ms pada Top-K 1 menjadi 740.46 ms pada Top-K 20, konsisten dengan bertambahnya jumlah dokumen yang dikirim melalui jaringan.
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\begin{table}[!htbp]
+  \centering
+  \caption{Sensitivitas Top-K Firebase berdasarkan mean retrieval (ms)}
+  \label{tb:firebasetopk}
+  \resizebox{\textwidth}{!}{%
+\begin{tabular}{|P{0.16\textwidth}|r|r|r|r|r|r|r|r|}
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Database} & \textbf{K1} & \textbf{K2} & \textbf{K3} & \textbf{K5} & \textbf{K8} & \textbf{K10} & \textbf{K15} & \textbf{K20} \\
+  \hline
+  Firebase & 609.62 & 612.66 & 623.19 & 624.22 & 642.81 & 697.49 & 728.29 & 740.46 \\
+  \hline
+\end{tabular}}
+\end{table}
+\endgroup
+
+Pada pengujian skalabilitas corpus (Tabel \ref{tb:firebasekorpus}), waktu retrieval Firebase tumbuh dari 214.62 ms pada 20 dokumen menjadi 687.76 ms pada 100 dokumen, atau sekitar 3.2 kali. Pertumbuhan ini jauh lebih tajam daripada ChromaDB dan Qdrant yang nyaris datar, mendekati pola SQLite (3.5 kali), dan kontras dengan Pinecone yang datar pada baseline tinggi. Pola ini mengindikasikan bahwa pada konfigurasi yang diuji, biaya pencarian vektor Firestore ikut tumbuh seiring jumlah dokumen pada koleksi, sehingga keunggulannya atas Pinecone pada corpus 100 dokumen belum tentu bertahan pada corpus yang jauh lebih besar.
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{table}[!htbp]
+  \centering
+  \caption{Indikasi skalabilitas corpus Firebase (ms)}
+  \label{tb:firebasekorpus}
+\begin{tabular}{|P{0.20\textwidth}|r|r|r|r|r|}
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Metrik} & \textbf{20 Dok} & \textbf{40 Dok} & \textbf{60 Dok} & \textbf{80 Dok} & \textbf{100 Dok} \\
+  \hline
+  Mean retrieval & 214.62 & 379.91 & 453.18 & 596.44 & 687.76 \\
+  \hline
+  P95 retrieval & 233.15 & 379.39 & 459.29 & 625.32 & 748.09 \\
+  \hline
+\end{tabular}
+\end{table}
+\endgroup
+
+Pada pengujian pengguna konkuren (Tabel \ref{tb:firebasekonkuren}), Firebase stabil tanpa error sampai 5 pengguna dengan throughput 6.45 rps, dan latensi rata-ratanya justru sedikit menurun dari 804.76 ms pada 1 pengguna menjadi sekitar 733 ms pada 3 dan 5 pengguna, perilaku yang wajar untuk layanan cloud yang melayani permintaan paralel pada infrastruktur bersama. Hasil ini bersifat indikatif karena setiap tingkat hanya dijalankan 1 run (3 sampai 15 permintaan), berbeda dengan 5 run pada benchmark utama.
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{table}[!htbp]
+  \centering
+  \caption{Hasil pengujian pengguna konkuren Firebase (1 run per tingkat)}
+  \label{tb:firebasekonkuren}
+\begin{tabular}{|r|r|r|r|r|}
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Pengguna} & \textbf{Mean (ms)} & \textbf{P95 (ms)} & \textbf{Throughput (rps)} & \textbf{Error (\%)} \\
+  \hline
+  1 & 804.76 & 873.04 & 1.24 & 0.00 \\
+  \hline
+  3 & 732.82 & 815.69 & 4.04 & 0.00 \\
+  \hline
+  5 & 733.45 & 822.52 & 6.45 & 0.00 \\
+  \hline
+\end{tabular}
+\end{table}
+\endgroup
+
+\subsection{Kualitas Firebase (DeepEval)}
+\label{subsec:kualitasfirebase}
+
+Evaluasi kualitas Firebase dijalankan sebagai run terpisah pada 10 kueri yang sama dengan evaluasi kualitas utama, tetapi dengan Top-K 1 dan representasi embedding tereduksi 2048 dimensi, sehingga skornya tidak dapat dibandingkan langsung dengan Tabel \ref{tb:deepeval}. Hasilnya ditampilkan pada Tabel \ref{tb:firebasedeepeval}.
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{table}[!htbp]
+  \centering
+  \caption{Kualitas Firebase berdasarkan DeepEval (10 kueri, Top-K 1, dimensi 2048)}
+  \label{tb:firebasedeepeval}
+  \resizebox{\textwidth}{!}{%
+\begin{tabular}{|P{0.16\textwidth}|r|r|r|r|r|}
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Database} & \textbf{Ans. Rel.} & \textbf{Faith.} & \textbf{Ctx. Rel.} & \textbf{Ctx. Prec.} & \textbf{Ctx. Recall} \\
+  \hline
+  Firebase & 1.00 & 1.00 & 0.18 & 0.40 & 0.30 \\
+  \hline
+\end{tabular}}
+\end{table}
+\endgroup
+
+Skor Firebase memperlihatkan dampak representasi tereduksi terhadap kualitas retrieval secara jelas. Contextual recall hanya 0.30, jauh di bawah kisaran 0.67 sampai 0.80 pada enam database utama, yang berarti dokumen berisi fakta kunci sering tidak ditemukan; kombinasi pemotongan dimensi 4096 menjadi 2048 dan Top-K 1 membuat peluang menemukan konteks yang tepat menurun. Sebaliknya, answer relevancy dan faithfulness bernilai sempurna 1.00 justru karena banyak jawaban berupa pernyataan bahwa informasi tidak tersedia pada konteks: jawaban semacam itu dinilai relevan terhadap pertanyaan dan setia terhadap konteks yang memang tidak memuat fakta yang dibutuhkan. Kasus ini, yang rinciannya dapat dilihat pada Lampiran (Tabel \ref{tb:rinciankualitas}), menjadi contoh paling tegas bahwa kelima metrik DeepEval harus dibaca bersama-sama: skor jawaban yang tinggi tidak berarti sistem berhasil menjawab, apabila skor kontekstualnya rendah.
+
+\subsection{Analisis Kegagalan Supabase}
+\label{subsec:kegagalansupabase}
+
+Supabase diuji sebagai representasi \PgVec{} dalam bentuk layanan cloud terkelola pada paket \textit{free tier} (instans Nano, sekitar 0.5 GB RAM, kuota I/O disk \textit{burstable}). Berbeda dengan Firebase, Supabase tidak berhasil menyelesaikan benchmark secara utuh, dan kegagalannya dapat dijelaskan berlapis dari akar masalah berikut. Pertama, indeks ANN HNSW pgvector hanya mendukung vektor sampai 2000 dimensi (4000 untuk tipe \textit{halfvec}), sehingga embedding 4096 dimensi memaksa pencarian \textit{exact} yang membandingkan kueri terhadap seluruh vektor koleksi; ini sama dengan kondisi \PgVec{} lokal pada benchmark utama. Kedua, berbeda dengan mesin lokal yang memiliki RAM 32 GB, instans free tier tidak mampu menampung data vektor sekitar 286 MB per koleksi utama di memori, sehingga setiap kueri membaca ulang sekitar 300 MB dari disk; statistik server (\textit{pg\_stat\_statements}) mencatat sekitar 136 GB pembacaan disk kumulatif selama 454 kueri benchmark. Ketiga, kuota I/O \textit{burstable} yang terkuras menyebabkan kueri yang sama melambat dari kisaran 0.7 sampai 20 detik menjadi lebih dari 10 menit pada run berikutnya. Rata-rata waktu eksekusi yang tercatat adalah 16.0 detik dengan maksimum kueri selesai 512.9 detik, sementara kueri yang melebihi 10 menit dibatalkan oleh \textit{statement timeout} sehingga latensi kasus terburuknya tidak terukur. Menaikkan \textit{statement timeout} dari bawaan 2 menit menjadi 10 menit dan menambahkan indeks \textit{btree} pada kolom koleksi tidak menyelesaikan masalah, dan pada salah satu run koneksi database terputus saat inisialisasi sehingga Supabase gugur dari fase skalabilitas.
+
+Karena latensi yang berubah-ubah dari detik ke belasan menit membuat hasil tidak dapat direproduksi, Supabase dikeluarkan dari run benchmark penuh dan temuannya dilaporkan sebagai keterbatasan platform, bukan sebagai baris hasil perbandingan. Pada paket berbayar dengan RAM 2 sampai 4 GB, tabel berukuran sekitar 1 GB tersebut diperkirakan dapat tertampung di cache sehingga latensi stabil pada hitungan detik satuan; namun pencariannya tetap \textit{exact} pada 4096 dimensi, sehingga Supabase diperkirakan tetap menjadi yang paling lambat di antara database yang dievaluasi. Temuan ini melengkapi analisis kecepatan pada Subbab \ref{subsec:faktorkecepatan}: mesin database yang sama (PostgreSQL+pgvector) dapat berpindah dari kategori layak (260.24 ms secara lokal) menjadi tidak dapat digunakan sama sekali, semata-mata karena kapasitas memori dan I/O pada \textit{tier} layanan yang dipilih.
+
+\section{Analisis Ranking Konfigurasi}
+\label{sec:rankingkonfigurasi}
+
+Untuk memberikan gambaran yang lebih praktis, setiap database dapat dirangking berdasarkan kebutuhan tertentu. Ranking ini tidak dimaksudkan sebagai penilaian absolut, tetapi sebagai ringkasan keputusan teknis berdasarkan retrieval mean, total median, skalabilitas corpus, dan skalabilitas pengguna konkuren. Tabel \ref{tb:rankingkonfigurasi} merangkum rekomendasi tersebut.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Ranking database berdasarkan kebutuhan sistem}
+  \label{tb:rankingkonfigurasi}
+\begin{tabular}{|P{0.27\textwidth}|P{0.22\textwidth}|P{0.40\textwidth}|}
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Prioritas} & \textbf{Pilihan Terbaik} & \textbf{Alasan} \\
+  \hline
+  Retrieval tercepat & ChromaDB & Retrieval mean 110.36 ms, paling rendah dari seluruh database. \\
+  \hline
+  Total median tercepat & Qdrant & Total median 3970.85 ms, sedikit lebih rendah daripada ChromaDB. \\
+  \hline
+  Skalabilitas corpus terbaik & ChromaDB dan Qdrant & Waktu retrieval nyaris datar dari 984 sampai 15.631 chunk. \\
+  \hline
+  Skalabilitas konkuren terbaik & ChromaDB dan Qdrant & Throughput tertinggi (29.0 dan 26.7 rps) tanpa error pada 5 pengguna. \\
+  \hline
+  Integrasi data relasional & \PgVec{} & Mendukung SQL dan metadata terstruktur dengan latensi stabil di bawah beban paralel. \\
+  \hline
+  Operasional cloud terkelola & Pinecone & Infrastruktur dikelola penyedia, cocok jika tim ingin mengurangi beban operasional. \\
+  \hline
+  Tidak disarankan untuk konkuren & SQLite & Latensi melonjak dan muncul error ketika pengguna bertambah. \\
+  \hline
+\end{tabular}
+\end{table}
+
+Ranking tersebut menunjukkan bahwa pemilihan database perlu mengikuti prioritas aplikasi. Untuk sistem helpdesk yang melayani banyak pengguna dengan corpus yang terus bertambah, ChromaDB dan Qdrant menjadi pilihan paling kuat. \PgVec{} menjadi pilihan seimbang ketika integrasi data relasional dibutuhkan, sedangkan Pinecone relevan ketika pengelolaan infrastruktur ingin diserahkan ke penyedia layanan.
+
+\section{Implikasi terhadap Sistem Helpdesk ITS}
+\label{sec:implikasihelpdeskits}
+
+Dalam konteks helpdesk ITS, sistem RAG digunakan untuk membantu pengguna menemukan informasi dari dokumen panduan. Karakteristik sistem seperti ini menuntut dua hal utama. Pertama, sistem harus cukup cepat agar pengguna merasa interaksi berlangsung alami. Kedua, sistem harus tetap stabil ketika corpus dokumen bertambah dan ketika banyak pengguna mengaksesnya secara bersamaan.
+
+Hasil benchmark menunjukkan bahwa ChromaDB dan Qdrant merupakan kandidat paling sesuai untuk kebutuhan tersebut. Keduanya memberikan retrieval tercepat, kestabilan terhadap pertumbuhan corpus, dan throughput tertinggi pada pengujian konkuren. ChromaDB unggul tipis pada retrieval murni, sedangkan Qdrant unggul tipis pada total median, sehingga keduanya dapat dianggap setara untuk kebutuhan operasional umum.
+
+Untuk implementasi jangka panjang, \PgVec{} tetap menjadi kandidat menarik karena helpdesk biasanya tidak hanya menyimpan dokumen teks, tetapi juga metadata seperti kategori layanan, unit penanggung jawab, tanggal pembaruan dokumen, hak akses, dan status validitas dokumen. Kemampuan PostgreSQL dalam mengelola data relasional memudahkan pengembangan fitur tersebut, dan pengujian menunjukkan latensinya tetap stabil di bawah beban paralel. SQLite dapat digunakan untuk prototipe atau layanan pengguna tunggal, tetapi tidak disarankan untuk produksi karena performanya menurun tajam di bawah beban konkuren. Pinecone dapat dipertimbangkan jika sistem akan dikelola oleh tim yang tidak ingin menjalankan database sendiri, dengan konsekuensi latensi yang lebih tinggi. Tabel \ref{tb:implikasihelpdesk} merangkum implikasi tersebut.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Implikasi hasil benchmark untuk implementasi helpdesk}
+  \label{tb:implikasihelpdesk}
+\begin{tabular}{|P{0.26\textwidth}|P{0.22\textwidth}|P{0.41\textwidth}|}
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Kebutuhan Helpdesk} & \textbf{Pilihan Teknis} & \textbf{Pertimbangan} \\
+  \hline
+  Respons cepat dan skalabel & ChromaDB atau Qdrant & Retrieval rendah, stabil terhadap corpus, dan throughput tinggi pada beban paralel. \\
+  \hline
+  Integrasi metadata layanan & \PgVec{} & SQL memudahkan filter berdasarkan kategori, unit, tanggal, atau hak akses. \\
+  \hline
+  Infrastruktur minim perawatan & Pinecone & Layanan cloud mengurangi beban pengelolaan database. \\
+  \hline
+  Prototipe pengguna tunggal & SQLite & Sederhana, tetapi tidak sesuai untuk beban konkuren. \\
+  \hline
+\end{tabular}
+\end{table}
+
+\section{Analisis Trade-Off}
+\label{sec:analisistradeoff}
+
+Berdasarkan keseluruhan hasil pengujian, terdapat beberapa trade-off utama. Pertama, terdapat trade-off antara performa retrieval dan dukungan terhadap data terstruktur. Database berbasis indeks ANN seperti ChromaDB dan Qdrant unggul pada kecepatan dan skalabilitas, tetapi \PgVec{} memberikan keunggulan integrasi data relasional dengan performa yang tetap kompetitif dan stabil.
+
+Kedua, terdapat trade-off antara database lokal dan layanan cloud. Database lokal memberikan latensi yang jauh lebih rendah, sedangkan Pinecone sebagai layanan cloud memiliki latensi lebih tinggi karena komunikasi jaringan, tetapi menawarkan kemudahan pengelolaan infrastruktur. Pemilihan keduanya bergantung pada apakah tim memprioritaskan kontrol penuh dan performa lokal atau kemudahan operasional cloud.
+
+Ketiga, terdapat trade-off antara kesederhanaan dan kesiapan produksi. SQLite paling sederhana untuk disiapkan dan memadai untuk pengguna tunggal, tetapi tidak sesuai untuk beban konkuren. LanceDB cepat pada beban ringan, tetapi latensinya naik cukup besar ketika pengguna bertambah. Dengan demikian, pemilihan database yang tepat bergantung pada kombinasi kebutuhan kecepatan, skalabilitas corpus, kesiapan menghadapi pengguna konkuren, dan kebutuhan integrasi data.
+
+\section{Pembahasan}
+\label{sec:pembahasanbabempat}
+
+Secara umum, ChromaDB dan Qdrant merupakan database dengan performa terbaik pada pengujian ini. ChromaDB mencatat retrieval mean terendah sebesar 110.36 ms, yaitu rata-rata waktu retrieval 85.3\% lebih rendah daripada database paling lambat pada benchmark kecepatan, sedangkan Qdrant mencatat total median terendah sebesar 3970.85 ms. Keduanya juga paling stabil terhadap pertumbuhan corpus dan paling skalabel pada pengujian pengguna konkuren, dengan throughput mencapai 29.0 dan 26.7 rps tanpa error pada lima pengguna. Hal ini menunjukkan bahwa database berbasis indeks ANN lokal sangat sesuai untuk sistem helpdesk yang menuntut latensi rendah sekaligus kesiapan menghadapi pertumbuhan data dan beban pengguna.
+
+\PgVec{} menunjukkan performa yang kompetitif dan seimbang. Retrieval mean-nya sebesar 260.24 ms memang lebih tinggi daripada kelompok ANN lokal, tetapi latensinya tetap stabil di bawah beban paralel dan database ini menawarkan keunggulan integrasi data relasional. LanceDB cepat pada beban ringan, tetapi latensinya naik cukup besar ketika pengguna bertambah. SQLite memadai untuk skenario pengguna tunggal, namun performanya menurun tajam di bawah beban konkuren sehingga kurang sesuai untuk produksi. Pinecone menjadi database paling lambat pada pengujian ini dengan retrieval mean 752.27 ms dan satu outlier total mendekati 60 detik, tetapi tetap relevan untuk kebutuhan layanan terkelola.
+
+Dari sisi kualitas, keenam database menghasilkan skor DeepEval yang berdekatan pada konfigurasi model embedding yang ditahan tetap. Karena hanya satu model embedding yang diuji, penelitian ini tidak dapat membandingkan besarnya pengaruh model embedding terhadap pengaruh database pada kualitas; temuan yang dapat dipertanggungjawabkan adalah bahwa tidak ditemukan perbedaan kualitas antar database yang dapat diandalkan pada subset kueri yang dievaluasi, sehingga keputusan pemilihan database dapat difokuskan pada kecepatan dan skalabilitas. Kesimpulan analitis dari bab ini adalah bahwa konfigurasi terbaik tidak bersifat tunggal, tetapi untuk kombinasi kecepatan, skalabilitas corpus, dan skalabilitas konkuren, ChromaDB dan Qdrant menjadi pilihan paling kuat, dengan \PgVec{} sebagai alternatif seimbang ketika integrasi data relasional dibutuhkan.
+
+\section{Keterbatasan Pengujian}
+\label{sec:keterbatasanpengujian}
+
+Hasil pengujian pada penelitian ini perlu dibaca dengan mempertimbangkan beberapa keterbatasan. Pertama, evaluasi menggunakan satu model \textit{embedding}, yaitu \QwenEmb{}, yang sengaja ditahan tetap agar konfigurasi database, mencakup arsitektur beserta model \textit{deployment}-nya, menjadi variabel utama yang dibandingkan. Konsekuensinya, generalisasi hasil ke model \textit{embedding} lain dengan dimensi vektor berbeda perlu pengujian terpisah.
+
+Kedua, evaluasi kualitas menggunakan DeepEval pada subset 10 kueri dengan penilaian berbasis \textit{LLM judge}. Pembatasan pada 10 kueri merupakan konsekuensi keterbatasan perangkat keras: model penilai adalah LLM lokal yang sama dengan pembangkit jawaban (gemma4:e4b) pada satu GPU 12 GB VRAM, sehingga subset 10 kueri saja sudah membutuhkan 300 penilaian judge untuk enam database (sekitar 13 menit per database), dan perluasan ke 100 kueri berarti 3.000 penilaian atau sekitar sepuluh kali lipat waktu evaluasi. Jumlah kueri yang kecil dan sifat penilaian otomatis membuat hasil kualitas lebih tepat dibaca sebagai skor eksploratif, bukan sebagai pengukuran final; pada pemeriksaan data mentah juga ditemukan kasus penilaian yang tidak konsisten, yaitu jawaban yang tidak memuat fakta kunci yang diharapkan tetap memperoleh skor \textit{answer relevancy} dan \textit{contextual recall} sebesar 1.0.
+
+Ketiga, pengujian skalabilitas dilakukan pada rentang terbatas, yaitu corpus hingga 15.631 \textit{chunk} dan pengguna konkuren hingga 5 pengguna dengan 3 kueri per pengguna. Batas atas konkurensi ini juga merupakan konsekuensi keterbatasan perangkat keras: klien benchmark, database, dan layanan embedding berbagi satu host dengan satu GPU, sehingga pada beban yang lebih besar hasil pengukuran akan didominasi kejenuhan mesin klien, bukan kemampuan database. Hasil ini memberikan indikasi kuat mengenai tren skalabilitas, tetapi belum mencakup corpus berskala jutaan chunk atau beban pengguna dalam jumlah besar.
+
+Keempat, seluruh kueri pada benchmark utama merupakan kueri \textit{answerable}. Pengujian \textit{no-answer} belum tersedia, sehingga kemampuan sistem untuk menolak pertanyaan di luar cakupan \textit{knowledge base} belum dapat disimpulkan. Kelima, hasil Pinecone dipengaruhi oleh latensi jaringan karena database berjalan sebagai layanan cloud, sehingga hasilnya dapat berubah apabila region layanan, koneksi internet, atau kelas layanan yang digunakan berbeda. Keenam, hasil pengujian tambahan cloud pada Subbab \ref{sec:pengujiancloud} memiliki keterbatasan tersendiri: Firebase diuji dengan parameter yang tidak identik dengan benchmark utama (dimensi tereduksi 2048, 1 repetisi, Top-K utama 2), sedangkan Supabase dikeluarkan dari benchmark penuh karena free tier-nya tidak mampu menopang pencarian \textit{exact} 4096 dimensi, sehingga keduanya tidak dapat diperbandingkan langsung dengan enam database utama.
+
+\section{Rekomendasi untuk Chatbot RAG ITS}
+\label{sec:rekomendasichatbotits}
+
+Berdasarkan keseluruhan hasil pengujian pada bab ini, bagian ini merangkum rekomendasi konkret untuk membangun \textit{chatbot} helpdesk berbasis RAG di lingkungan ITS. Rekomendasi disusun dengan mempertimbangkan karakteristik sistem helpdesk akademik, yaitu jumlah pengguna yang dapat melonjak pada periode tertentu (misalnya masa pendaftaran, pengisian rencana studi, atau batas akhir pengumpulan proposal), corpus dokumen panduan yang terus bertambah, serta kebutuhan jawaban yang cepat dan relevan.
+
+Rekomendasi utama adalah menggunakan ChromaDB atau Qdrant sebagai kandidat \textit{vector database} produksi pada skala helpdesk yang diuji, dengan catatan pengujian beban berkelanjutan (\textit{sustained load}) pada skala yang lebih besar tetap diperlukan sebelum penerapan luas, sebagaimana diuraikan pada Saran. Kedua database ini memberikan waktu \textit{retrieval} terendah, paling stabil terhadap pertumbuhan corpus hingga 15.631 \textit{chunk}, dan paling skalabel pada beban pengguna konkuren dengan \textit{throughput} tertinggi tanpa kegagalan. Untuk helpdesk yang harus melayani banyak mahasiswa secara bersamaan, kemampuan menangani beban konkuren ini menjadi faktor penentu. ChromaDB unggul tipis pada \textit{retrieval} murni dan kesederhanaan penyiapan, sedangkan Qdrant menawarkan penyaringan metadata yang lebih kaya serta fitur yang lebih lengkap untuk kebutuhan produksi.
+
+Apabila sistem helpdesk membutuhkan integrasi erat dengan data relasional, misalnya kategori layanan, unit penanggung jawab, tanggal berlaku dokumen, atau hak akses, maka \PgVec{} menjadi pilihan yang seimbang. Latensinya memang lebih tinggi daripada ChromaDB dan Qdrant, tetapi tetap stabil di bawah beban paralel dan memungkinkan penyatuan data relasional dan vektor dalam satu sistem, sehingga menyederhanakan pengembangan fitur lanjutan. Sebaliknya, SQLite tidak disarankan untuk produksi karena performanya menurun tajam pada beban konkuren, meskipun tetap berguna untuk prototipe atau layanan pengguna tunggal. Pinecone dapat dipertimbangkan apabila tim ITS ingin menyerahkan pengelolaan infrastruktur kepada penyedia layanan dan dapat menerima konsekuensi berupa latensi jaringan yang lebih tinggi serta biaya berlangganan.
+
+Dari sisi model, \QwenEmb{} direkomendasikan karena memberikan kualitas \textit{retrieval} yang baik dan mendukung corpus dwibahasa (Indonesia dan Inggris) yang umum pada dokumen ITS. Karena waktu generasi LLM mendominasi lebih dari 85\% total waktu respons, optimasi berikutnya sebaiknya difokuskan pada sisi LLM, seperti penyederhanaan \textit{prompt}, pembatasan panjang jawaban, \textit{caching} jawaban yang sering diminta, dan pemilihan model LLM yang sesuai, bukan pada penggantian database yang sudah cepat. Secara ringkas, konfigurasi yang direkomendasikan untuk \textit{chatbot} helpdesk RAG ITS adalah ChromaDB atau Qdrant dengan model embedding \QwenEmb{} dan model bahasa gemma4:e4b, dengan \PgVec{} sebagai alternatif ketika integrasi data relasional menjadi kebutuhan utama. Tabel \ref{tb:rekomendasiits} merangkum rekomendasi tersebut.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Rekomendasi konfigurasi untuk chatbot RAG ITS}
+  \label{tb:rekomendasiits}
+\begin{tabular}{|P{0.27\textwidth}|P{0.26\textwidth}|P{0.35\textwidth}|}
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Aspek} & \textbf{Rekomendasi} & \textbf{Alasan} \\
+  \hline
+  Database utama (produksi) & ChromaDB atau Qdrant & Retrieval tercepat serta skalabel terhadap corpus dan pengguna konkuren tanpa error. \\
+  \hline
+  Alternatif integrasi relasional & \PgVec{} & Menyatukan data relasional dan vektor, stabil di bawah beban paralel. \\
+  \hline
+  Tidak disarankan untuk produksi & SQLite & Latensi melonjak dan muncul error pada beban konkuren. \\
+  \hline
+  Opsi cloud terkelola & Pinecone & Bebas pengelolaan infrastruktur, dengan latensi lebih tinggi. \\
+  \hline
+  Model embedding & \QwenEmb{} & Kualitas retrieval baik dan mendukung corpus dwibahasa. \\
+  \hline
+  Model LLM & gemma4:e4b & Ringan, dapat berjalan lokal, dan konsisten. \\
+  \hline
+  Fokus optimasi lanjutan & Sisi LLM (prompt, caching) & Generasi LLM mendominasi lebih dari 85\% total waktu respons. \\
+  \hline
+\end{tabular}
+\end{table}
+
+\fussy
+\endgroup

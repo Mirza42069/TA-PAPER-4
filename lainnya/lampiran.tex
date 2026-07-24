@@ -1,0 +1,228 @@
+\chapter*{LAMPIRAN}
+\label{chap:lampiran}
+\addcontentsline{toc}{chapter}{LAMPIRAN}
+
+\begingroup
+\sloppy
+\newcommand{\QwenEmb}{\textit{qwen3-\allowbreak embedding:\allowbreak 8b}}
+
+% Penomoran tabel lampiran memakai awalan A.
+\setcounter{table}{0}
+\renewcommand{\thetable}{A.\arabic{table}}
+
+Lampiran ini menyajikan rincian lengkap evaluasi kualitas DeepEval yang dirangkum pada Bab 4, yaitu 10 soal benchmark beserta jawaban yang dihasilkan sistem RAG pada setiap \textit{vector database} dan skor kelima metrik DeepEval untuk masing-masing jawaban. Kolom skor menggunakan singkatan berikut: AR (\textit{answer relevancy}), Fa. (\textit{faithfulness}), CRel (\textit{contextual relevancy}), CPre (\textit{contextual precision}), dan CRec (\textit{contextual recall}), masing-masing pada rentang 0 sampai 1. Baris ChromaDB, Qdrant, LanceDB, PostgreSQL, SQLite, dan Pinecone berasal dari evaluasi kualitas benchmark utama dengan model embedding \QwenEmb{} pada dimensi asli 4096. Baris Firebase (ditandai *) berasal dari run kualitas terpisah pada pengujian tambahan database cloud dengan representasi embedding tereduksi 2048 dimensi dan Top-K 1, sehingga skornya tidak dapat dibandingkan langsung dengan enam database utama dan dibaca sebagai ilustrasi dampak representasi tereduksi terhadap kualitas retrieval.
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{|P{0.13\textwidth}|P{0.47\textwidth}|r|r|r|r|r|}
+  \caption{Rincian soal, jawaban sistem, dan skor DeepEval per database}
+  \label{tb:rinciankualitas} \\
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Database} & \textbf{Jawaban Sistem} & \textbf{AR} & \textbf{Fa.} & \textbf{CRel} & \textbf{CPre} & \textbf{CRec} \\
+  \hline
+  \endfirsthead
+  \hline
+  \rowcolor[HTML]{C0C0C0}
+  \textbf{Database} & \textbf{Jawaban Sistem} & \textbf{AR} & \textbf{Fa.} & \textbf{CRel} & \textbf{CPre} & \textbf{CRec} \\
+  \hline
+  \endhead
+  \hline
+  \endfoot
+  \endlastfoot
+  \rowcolor[HTML]{E8E8E8}
+  \multicolumn{7}{|p{0.93\textwidth}|}{\textbf{Soal 1:} Kapan jadwal pengajuan Batch I insentif publikasi terindeks tahun 2026?} \\
+  \rowcolor[HTML]{E8E8E8}
+  \multicolumn{7}{|p{0.93\textwidth}|}{\textbf{Fakta kunci jawaban ideal:} Batch I, 17 Maret 2026, 6 April 2026.} \\
+  \hline
+  ChromaDB & Berdasarkan konteks yang tersedia, jadwal untuk penerimaan proposal Batch I pada tahun 2026 adalah: 10 Maret -- 4 April 2026 & 1.00 & 0.00 & 0.45 & 0.37 & 1.00 \\
+  \hline
+  Qdrant & Berdasarkan Tabel 7. Jadwal kegiatan Penelitian Kompetisi Dana ITS Tahun 2026, jadwal untuk Penerimaan Proposal Batch I adalah pada tanggal 10 Maret -- 4 April 2026. & 0.33 & 0.50 & 0.45 & 0.37 & 1.00 \\
+  \hline
+  LanceDB & Berdasarkan konteks yang tersedia pada bagian X. JADWAL, jadwal untuk kegiatan "Penerimaan Proposal" Batch I adalah: 10 Maret -- 4 April 2026 & 1.00 & 0.00 & 0.45 & 0.37 & 1.00 \\
+  \hline
+  PostgreSQL & Berdasarkan konteks yang tersedia pada bagian X. JADWAL, jadwal untuk kegiatan Penerimaan Proposal Batch I adalah 10 Maret -- 4 April 2026. & 1.00 & 0.00 & 0.48 & 0.37 & 1.00 \\
+  \hline
+  SQLite & Berdasarkan jadwal yang tersedia, periode penerimaan proposal untuk Batch I adalah 10 Maret -- 4 April 2026. & 1.00 & 0.00 & 0.45 & 0.37 & 1.00 \\
+  \hline
+  Pinecone & Berdasarkan konteks yang diberikan, tidak terdapat informasi mengenai jadwal pengajuan spesifik untuk insentif publikasi terindeks tahun 2026. Namun, jika yang dimaksud adalah jadwal kegiatan Penerimaan Proposal dalam Penelitian Kompetisi Dana ITS Tahun 2026 (Batch I), maka jadwalnya adalah: 10 Maret -- 4 April 2026 & 1.00 & 0.50 & 0.48 & 0.33 & 1.00 \\
+  \hline
+  Firebase\textsuperscript{*} & Berdasarkan konteks yang diberikan, tidak terdapat informasi mengenai jadwal pengajuan Batch I insentif publikasi terindeks tahun 2026. Konteks tersebut hanya membahas tentang penerima insentif untuk Batch II Tahun 2025. & 1.00 & 1.00 & 0.00 & 0.00 & 0.00 \\
+  \hline
+  \rowcolor[HTML]{E8E8E8}
+  \multicolumn{7}{|p{0.93\textwidth}|}{\textbf{Soal 2:} Berapa insentif untuk artikel Q1 dengan persentil minimal 90 dan co-author luar negeri?} \\
+  \rowcolor[HTML]{E8E8E8}
+  \multicolumn{7}{|p{0.93\textwidth}|}{\textbf{Fakta kunci jawaban ideal:} Q1, 90, co-author luar negeri, Rp35.000.000.} \\
+  \hline
+  ChromaDB & Berdasarkan konteks yang tersedia, insentif untuk artikel Q1 dengan persentil $\geq$ 90\% dan ada co-authorship LN adalah Rp 35.000.000. & 1.00 & 0.50 & 0.14 & 0.20 & 1.00 \\
+  \hline
+  Qdrant & Insentif untuk artikel Q1 dengan persentil minimal 90 dan ada co-authorship LN adalah Rp 35.000.000. & 1.00 & 0.50 & 0.16 & 0.20 & 1.00 \\
+  \hline
+  LanceDB & Insentif untuk artikel Q1 dengan persentil $\geq$ 90\% dan ada co-authorship LN adalah Rp 35.000.000. & 1.00 & 1.00 & 0.12 & 0.20 & 1.00 \\
+  \hline
+  PostgreSQL & Insentif untuk artikel Q1 dengan persentil minimal 90\% dan ada co-authorship luar negeri adalah Rp 35.000.000. & 1.00 & 0.50 & 0.11 & 0.20 & 1.00 \\
+  \hline
+  SQLite & Insentif untuk artikel Q1 dengan persentil minimal 90\% dan ada co-authorship luar negeri adalah Rp 35.000.000. & 1.00 & 0.50 & 0.12 & 0.20 & 1.00 \\
+  \hline
+  Pinecone & Insentif untuk artikel Q1 dengan persentil minimal 90 dan ada co-authorship LN adalah Rp 35.000.000. & 1.00 & 1.00 & 0.10 & 0.20 & 1.00 \\
+  \hline
+  Firebase\textsuperscript{*} & Berdasarkan konteks yang tersedia, tidak terdapat informasi mengenai insentif untuk artikel Q1 atau insentif yang mempertimbangkan adanya co-author luar negeri. & 1.00 & 1.00 & 0.14 & 0.00 & 0.00 \\
+  \hline
+  \rowcolor[HTML]{E8E8E8}
+  \multicolumn{7}{|p{0.93\textwidth}|}{\textbf{Soal 3:} Dua luaran publikasi apa yang wajib dihasilkan peserta Post-Doctoral 2026?} \\
+  \rowcolor[HTML]{E8E8E8}
+  \multicolumn{7}{|p{0.93\textwidth}|}{\textbf{Fakta kunci jawaban ideal:} Scopus Q1 90\%, review Q2, luaran.} \\
+  \hline
+  ChromaDB & Dua luaran publikasi minimal yang wajib dihasilkan adalah: 1. Satu (1) Artikel Jurnal Internasional Scopus-Q1 (dengan cakupan 90\%). 2. Satu (1) Artikel Review minimal Scopus-Q2. & 1.00 & 0.67 & 0.88 & 0.70 & 1.00 \\
+  \hline
+  Qdrant & Berdasarkan konteks pada bagian 6.1, luaran minimal 2 (dua) artikel kolaborasi bersama mitra LN yang wajib dihasilkan adalah: 1. Satu (1) Artikel Jurnal Internasional Scopus-Q1 90\%. 2. Satu (1) Artikel Review minimal Scopus-Q2 dengan status minimal submitted hingga November 2026, serta harus minimal accepted paling lambat Desember 2027. & 1.00 & 1.00 & 0.75 & 0.70 & 1.00 \\
+  \hline
+  LanceDB & Berdasarkan konteks pada bagian 6.1 a), luaran minimal 2 (dua) artikel kolaborasi bersama mitra LN yang wajib dihasilkan adalah: 1. 1 (satu) Artikel Jurnal Internasional Scopus-Q1 (dengan status minimal submitted hingga November 2026). 2. 1 (satu) Artikel Review minimal Scopus-Q2 (dengan status minimal submitted hingga November 2026, dan harus minimal accepted paling lambat Desember 2027). & 1.00 & 0.67 & 0.89 & 0.70 & 1.00 \\
+  \hline
+  PostgreSQL & Berdasarkan konteks pada bagian 6.1 a), dua luaran minimal yang wajib dihasilkan untuk Program Post Doctoral HETI ADB ITS 2026 adalah: 1. Satu (1) Artikel Jurnal Internasional Scopus-Q1 90\%. 2. Satu (1) Artikel Review minimal Scopus-Q2 dengan status minimal submitted hingga November 2026, serta harus minimal accepted paling lambat Desember 2027. & 1.00 & 0.33 & 0.88 & 0.70 & 1.00 \\
+  \hline
+  SQLite & Berdasarkan konteks pada bagian 6.1 a), luaran minimal 2 (dua) artikel kolaborasi bersama mitra LN yang wajib dihasilkan adalah: 1. Satu (1) Artikel Jurnal Internasional Scopus-Q1 90\%. 2. Satu (1) Artikel Review minimal Scopus-Q2 dengan status minimal submitted hingga November 2026, serta harus minimal accepted paling lambat Desember 2027. & 1.00 & 1.00 & 0.78 & 0.70 & 1.00 \\
+  \hline
+  Pinecone & Berdasarkan konteks pada bagian 6.1 a), luaran minimal 2 (dua) artikel kolaborasi bersama mitra LN yang wajib dihasilkan adalah: 1. Satu (1) Artikel Jurnal Internasional Scopus-Q1. 2. Satu (1) Artikel Review minimal Scopus-Q2. & 1.00 & 0.67 & 0.89 & 1.00 & 1.00 \\
+  \hline
+  Firebase\textsuperscript{*} & Dua luaran publikasi yang wajib dihasilkan adalah: 1. Satu artikel Jurnal Internasional Scopus-Q1 90\%. 2. Satu artikel Review minimal Scopus-Q2 (dengan status minimal submitted hingga November 2026, dan harus minimal accepted paling lambat Desember 2027). & 1.00 & 1.00 & 0.75 & 1.00 & 1.00 \\
+  \hline
+  \rowcolor[HTML]{E8E8E8}
+  \multicolumn{7}{|p{0.93\textwidth}|}{\textbf{Soal 4:} Berapa periode maksimal histori saldo yang dapat dilihat pada menu balance history MCM 2.0?} \\
+  \rowcolor[HTML]{E8E8E8}
+  \multicolumn{7}{|p{0.93\textwidth}|}{\textbf{Fakta kunci jawaban ideal:} balance history, maksimal 12 bulan, periode inquiry 1 bulan.} \\
+  \hline
+  ChromaDB & Berdasarkan konteks yang diberikan, tidak terdapat informasi mengenai periode maksimal histori saldo pada menu balance history MCM 2.0. & 1.00 & 0.50 & 0.00 & 0.00 & 0.00 \\
+  \hline
+  Qdrant & Berdasarkan konteks yang diberikan, tidak terdapat informasi mengenai menu "balance history MCM 2.0" atau periode maksimal histori saldo yang dapat dilihat pada menu tersebut. & 0.00 & 1.00 & 0.00 & 0.00 & 0.00 \\
+  \hline
+  LanceDB & Berdasarkan konteks yang diberikan, tidak terdapat informasi mengenai periode maksimal histori saldo pada menu balance history MCM 2.0. (Namun, perlu diperhatikan bahwa salah satu dokumen yang diminta adalah rekening koran bank pribadi untuk periode 3 bulan terakhir.) & 0.50 & 0.50 & 0.00 & 0.00 & 0.00 \\
+  \hline
+  PostgreSQL & Berdasarkan konteks yang diberikan, tidak terdapat informasi mengenai periode maksimal histori saldo pada menu balance history MCM 2.0. & 1.00 & 1.00 & 0.00 & 0.00 & 0.00 \\
+  \hline
+  SQLite & Berdasarkan konteks yang diberikan, tidak terdapat informasi mengenai periode maksimal histori saldo pada menu balance history MCM 2.0. & 1.00 & 0.50 & 0.00 & 0.00 & 0.00 \\
+  \hline
+  Pinecone & Berdasarkan konteks yang diberikan, tidak terdapat informasi mengenai menu "balance history MCM 2.0" atau periode maksimal histori saldo yang dapat dilihat di dalamnya. & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+  \hline
+  Firebase\textsuperscript{*} & Mohon berikan konteks yang dimaksud agar saya dapat menjawab pertanyaan Anda. & 1.00 & 1.00 & 0.00 & 0.00 & 0.00 \\
+  \hline
+  \rowcolor[HTML]{E8E8E8}
+  \multicolumn{7}{|p{0.93\textwidth}|}{\textbf{Soal 5:} Opsi jadwal apa saja yang tersedia pada fitur Auto Report di Kopra by Mandiri?} \\
+  \rowcolor[HTML]{E8E8E8}
+  \multicolumn{7}{|p{0.93\textwidth}|}{\textbf{Fakta kunci jawaban ideal:} Auto Report, One Time, Daily, Weekly, Monthly.} \\
+  \hline
+  ChromaDB & Berdasarkan konteks yang diberikan, tidak terdapat informasi mengenai fitur "Auto Report di Kopra by Mandiri". & 0.00 & 0.50 & 0.19 & 0.00 & 1.00 \\
+  \hline
+  Qdrant & Berdasarkan konteks yang diberikan, tidak terdapat informasi mengenai fitur "Auto Report di Kopra by Mandiri". Oleh karena itu, saya tidak dapat menjawab pertanyaan tersebut. & 1.00 & 1.00 & 0.00 & 0.00 & 0.00 \\
+  \hline
+  LanceDB & Berdasarkan konteks yang diberikan, tidak terdapat informasi mengenai opsi jadwal pada fitur Auto Report di Kopra by Mandiri. & 1.00 & 0.50 & 0.00 & 0.00 & 0.00 \\
+  \hline
+  PostgreSQL & Berdasarkan konteks yang diberikan, tidak terdapat informasi mengenai fitur Auto Report di Kopra by Mandiri. & 1.00 & 1.00 & 0.00 & 0.00 & 0.00 \\
+  \hline
+  SQLite & Berdasarkan konteks yang diberikan, tidak terdapat informasi mengenai fitur "Auto Report" pada sistem "Kopra by Mandiri". & 1.00 & 1.00 & 0.00 & 0.00 & 0.00 \\
+  \hline
+  Pinecone & Berdasarkan konteks yang diberikan, tidak terdapat informasi mengenai fitur Auto Report di Kopra by Mandiri. Konteks tersebut berisi jadwal dan mekanisme pelaporan kegiatan akademik serta kontak person terkait DRPM ITS. & 0.00 & 0.50 & 0.00 & 0.00 & 0.00 \\
+  \hline
+  Firebase\textsuperscript{*} & Berdasarkan konteks yang tersedia, tidak terdapat informasi mengenai fitur Auto Report atau opsi jadwal program di Kopra by Mandiri. Konteks hanya mencantumkan judul bagian seperti Mekanisme Pelaporan dan Jadwal Program. & 1.00 & 1.00 & 0.33 & 0.00 & 0.00 \\
+  \hline
+  \rowcolor[HTML]{E8E8E8}
+  \multicolumn{7}{|p{0.93\textwidth}|}{\textbf{Soal 6:} Berapa persentil Scopus yang digunakan untuk mendefinisikan publikasi Top Tier pada panduan EQUITY WCU 2026?} \\
+  \rowcolor[HTML]{E8E8E8}
+  \multicolumn{7}{|p{0.93\textwidth}|}{\textbf{Fakta kunci jawaban ideal:} Top Tier, 10\%, Scopus.} \\
+  \hline
+  ChromaDB & Persentil yang digunakan untuk mendefinisikan publikasi Top Tier adalah $\geq$ 90\%. & 1.00 & 1.00 & 0.37 & 0.89 & 0.67 \\
+  \hline
+  Qdrant & Berdasarkan konteks yang diberikan, publikasi Top Tier didefinisikan sebagai Scopus Q1 dengan Persentil $\geq$ 90\%. & 1.00 & 1.00 & 0.38 & 0.89 & 0.67 \\
+  \hline
+  LanceDB & Persentil Scopus yang digunakan untuk mendefinisikan publikasi Top Tier adalah $\geq$ 90\%. & 1.00 & 1.00 & 0.38 & 0.89 & 0.67 \\
+  \hline
+  PostgreSQL & Persentil Scopus yang digunakan untuk mendefinisikan publikasi Top Tier adalah $\geq$ 90\%. & 1.00 & 1.00 & 0.35 & 0.89 & 0.67 \\
+  \hline
+  SQLite & Persentil Scopus yang digunakan untuk mendefinisikan publikasi Top Tier adalah $\geq$ 90\%. & 1.00 & 1.00 & 0.38 & 0.89 & 0.67 \\
+  \hline
+  Pinecone & Persentil yang digunakan untuk mendefinisikan publikasi Top Tier adalah $\geq$ 90\%. & 1.00 & 1.00 & 0.28 & 0.89 & 1.00 \\
+  \hline
+  Firebase\textsuperscript{*} & Persentil yang digunakan untuk mendefinisikan publikasi Top Tier adalah $\geq$ 90\%. & 1.00 & 1.00 & 0.25 & 1.00 & 0.00 \\
+  \hline
+  \rowcolor[HTML]{E8E8E8}
+  \multicolumn{7}{|p{0.93\textwidth}|}{\textbf{Soal 7:} Apa syarat H-index Scopus untuk pengusul SRG Tipe A?} \\
+  \rowcolor[HTML]{E8E8E8}
+  \multicolumn{7}{|p{0.93\textwidth}|}{\textbf{Fakta kunci jawaban ideal:} SRG, Tipe A, H-index, 4.} \\
+  \hline
+  ChromaDB & Syarat H-index Scopus untuk pengusul SRG Tipe A adalah Ketua Pengusul merupakan Dosen ITS dengan H-indeks Scopus $\le$ 4. & 1.00 & 1.00 & 0.26 & 0.59 & 1.00 \\
+  \hline
+  Qdrant & Syarat H-indeks Scopus untuk Ketua Pengusul SRG Tipe A adalah Dosen ITS dengan H-indeks Scopus $\le$ 4. & 1.00 & 1.00 & 0.32 & 0.25 & 1.00 \\
+  \hline
+  LanceDB & Syarat H-index Scopus untuk pengusul SRG Tipe A adalah Ketua Pengusul merupakan Dosen ITS dengan H-indeks Scopus $\le 4$. & 0.67 & 1.00 & 0.26 & 0.25 & 1.00 \\
+  \hline
+  PostgreSQL & Syarat H-indeks Scopus untuk pengusul SRG Tipe A adalah $\le 4$. & 1.00 & 1.00 & 0.24 & 0.89 & 1.00 \\
+  \hline
+  SQLite & Syarat H-index Scopus untuk pengusul SRG Tipe A adalah Ketua Pengusul merupakan Dosen ITS dengan H-indeks Scopus $\le$ 4. & 1.00 & 1.00 & 0.21 & 0.48 & 1.00 \\
+  \hline
+  Pinecone & Syarat H-index Scopus untuk pengusul SRG Tipe A adalah Ketua Pengusul merupakan Dosen ITS dengan H-indeks Scopus $\le$ 4. & 1.00 & 1.00 & 0.26 & 0.33 & 1.00 \\
+  \hline
+  Firebase\textsuperscript{*} & Berdasarkan konteks yang diberikan, informasi mengenai syarat H-index Scopus untuk pengusul SRG Tipe A tidak tersedia. Konteks hanya mencantumkan informasi untuk SRG Tipe C dan SRG Tipe D. & 1.00 & 1.00 & 0.00 & 0.00 & 0.00 \\
+  \hline
+  \rowcolor[HTML]{E8E8E8}
+  \multicolumn{7}{|p{0.93\textwidth}|}{\textbf{Soal 8:} Apa format email default mahasiswa ITS menurut panduan mahasiswa baru DPTSI 2025?} \\
+  \rowcolor[HTML]{E8E8E8}
+  \multicolumn{7}{|p{0.93\textwidth}|}{\textbf{Fakta kunci jawaban ideal:} email, nrp@student.its.ac.id, ITS.} \\
+  \hline
+  ChromaDB & Format email resmi ITS untuk setiap mahasiswa adalah nrp@student.its.ac.id. & 1.00 & 1.00 & 0.23 & 1.00 & 1.00 \\
+  \hline
+  Qdrant & Format email resmi ITS untuk setiap mahasiswa yang baru masuk adalah nrp@student.its.ac.id. & 1.00 & 1.00 & 0.14 & 1.00 & 1.00 \\
+  \hline
+  LanceDB & Format email resmi ITS untuk setiap mahasiswa adalah nrp@student.its.ac.id. & 1.00 & 1.00 & 0.23 & 1.00 & 1.00 \\
+  \hline
+  PostgreSQL & Format email resmi mahasiswa ITS adalah nrp@student.its.ac.id. & 1.00 & 1.00 & 0.14 & 1.00 & 1.00 \\
+  \hline
+  SQLite & Format email resmi ITS untuk setiap mahasiswa adalah nrp@student.its.ac.id. & 1.00 & 1.00 & 0.23 & 1.00 & 1.00 \\
+  \hline
+  Pinecone & Format email resmi mahasiswa ITS adalah nrp@student.its.ac.id. & 1.00 & 1.00 & 0.23 & 1.00 & 1.00 \\
+  \hline
+  Firebase\textsuperscript{*} & Format email resmi mahasiswa ITS adalah nrp@student.its.ac.id. & 1.00 & 1.00 & 0.20 & 1.00 & 1.00 \\
+  \hline
+  \rowcolor[HTML]{E8E8E8}
+  \multicolumn{7}{|p{0.93\textwidth}|}{\textbf{Soal 9:} Jam berapa layanan kereta MRT Jakarta mulai beroperasi setiap hari?} \\
+  \rowcolor[HTML]{E8E8E8}
+  \multicolumn{7}{|p{0.93\textwidth}|}{\textbf{Fakta kunci jawaban ideal:} MRT Jakarta, 05.00, operasi.} \\
+  \hline
+  ChromaDB & Berdasarkan konteks yang tersedia, tidak ada informasi mengenai jam operasional layanan kereta MRT Jakarta. & 1.00 & 1.00 & 0.00 & 0.00 & 0.00 \\
+  \hline
+  Qdrant & Informasi mengenai jam operasional layanan kereta MRT Jakarta tidak terdapat dalam konteks yang diberikan. & 0.00 & 1.00 & 0.00 & 0.00 & 0.00 \\
+  \hline
+  LanceDB & Informasi mengenai jam operasional layanan kereta MRT Jakarta tidak terdapat dalam konteks yang diberikan. & 0.00 & 1.00 & 0.00 & 0.00 & 0.00 \\
+  \hline
+  PostgreSQL & Berdasarkan konteks yang tersedia, tidak ada informasi mengenai jam operasional layanan kereta MRT Jakarta. & 1.00 & 1.00 & 0.00 & 0.00 & 0.00 \\
+  \hline
+  SQLite & Berdasarkan konteks yang tersedia, tidak ada informasi mengenai jam operasional layanan kereta MRT Jakarta. & 1.00 & 1.00 & 0.00 & 0.00 & 0.00 \\
+  \hline
+  Pinecone & Berdasarkan konteks yang tersedia, tidak ada informasi mengenai jam operasional layanan kereta MRT Jakarta. & 1.00 & 1.00 & 0.19 & 0.00 & 1.00 \\
+  \hline
+  Firebase\textsuperscript{*} & Berdasarkan konteks yang diberikan, informasi mengenai jam mulai beroperasi layanan kereta MRT Jakarta tidak tersedia. & 1.00 & 1.00 & 0.00 & 0.00 & 0.00 \\
+  \hline
+  \rowcolor[HTML]{E8E8E8}
+  \multicolumn{7}{|p{0.93\textwidth}|}{\textbf{Soal 10:} Kapan periode penerimaan proposal PMKI 2026?} \\
+  \rowcolor[HTML]{E8E8E8}
+  \multicolumn{7}{|p{0.93\textwidth}|}{\textbf{Fakta kunci jawaban ideal:} Penerimaan Proposal, 13 Februari, 7 Maret 2026, PMKI.} \\
+  \hline
+  ChromaDB & Berdasarkan konteks yang diberikan, tidak disebutkan periode penerimaan proposal untuk PMKI 2026. & 1.00 & 1.00 & 0.22 & 1.00 & 1.00 \\
+  \hline
+  Qdrant & Informasi mengenai periode penerimaan proposal PMKI 2026 tidak terdapat dalam konteks yang diberikan. & 1.00 & 1.00 & 0.22 & 1.00 & 1.00 \\
+  \hline
+  LanceDB & Informasi mengenai periode penerimaan proposal PMKI 2026 tidak terdapat dalam konteks yang diberikan. & 1.00 & 1.00 & 0.22 & 1.00 & 1.00 \\
+  \hline
+  PostgreSQL & Informasi mengenai periode penerimaan proposal untuk PMKI 2026 tidak terdapat dalam konteks yang diberikan. & 1.00 & 1.00 & 0.22 & 1.00 & 1.00 \\
+  \hline
+  SQLite & Berdasarkan konteks yang tersedia, periode penerimaan proposal adalah sebagai berikut: Batch I: 10 Maret -- 4 April 2026 Batch II: 20 April -- 4 Mei 2026 & 1.00 & 1.00 & 0.22 & 1.00 & 1.00 \\
+  \hline
+  Pinecone & Informasi mengenai periode penerimaan proposal PMKI 2026 tidak terdapat dalam konteks yang diberikan. & 1.00 & 1.00 & 0.22 & 1.00 & 1.00 \\
+  \hline
+  Firebase\textsuperscript{*} & Periode Penerimaan Proposal adalah 13 Februari -- 7 Maret 2026. & 1.00 & 1.00 & 0.14 & 1.00 & 1.00 \\
+  \hline
+\end{longtable}
+\endgroup
+
+\fussy
+\endgroup

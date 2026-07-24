@@ -1,0 +1,54 @@
+\chapter{PENUTUP}
+\label{chap:penutup}
+
+\begingroup
+\sloppy
+\newcommand{\QwenEmb}{\textit{qwen3-\allowbreak embedding:\allowbreak 8b}}
+\newcommand{\PgVec}{PostgreSQL+\allowbreak pgvector}
+
+\section{Kesimpulan}
+\label{sec:kesimpulan}
+
+Berdasarkan hasil pengujian performa enam \textit{vector database}, yaitu ChromaDB, Qdrant, LanceDB, \PgVec{}, SQLite, dan Pinecone, serta pengujian tambahan terbatas pada dua layanan cloud (Firebase dan Supabase), pada sistem \textit{chatbot helpdesk} berbasis \textit{Retrieval-Augmented Generation} (RAG) dengan model embedding \QwenEmb{}, kesimpulan penelitian ini adalah sebagai berikut:
+
+\begin{enumerate}[nolistsep]
+  \item Terkait pengaruh arsitektur \textit{vector database} terhadap kecepatan respons, hasil pengujian menunjukkan bahwa pilihan database berpengaruh langsung terhadap waktu \textit{retrieval}. ChromaDB memberikan rata-rata \textit{retrieval} paling rendah sebesar 110.36 ms, diikuti Qdrant 121.74 ms dan LanceDB 160.52 ms sebagai kelompok database berbasis indeks ANN lokal. \PgVec{} mencatat 260.24 ms dan SQLite 530.52 ms, sedangkan Pinecone paling tinggi sebesar 752.27 ms, dengan pengukuran yang mencakup latensi jaringan sebagai layanan cloud. Perbedaan ini dapat dijelaskan oleh dua faktor arsitektur: mekanisme pencarian (indeks ANN pada ChromaDB, Qdrant, dan LanceDB versus pemindaian \textit{exact} terhadap seluruh vektor pada \PgVec{} yang dimensinya melebihi batas indeks HNSW pgvector dan pada SQLite yang tanpa indeks vektor) serta jalur akses (lokal tanpa jaringan versus layanan cloud yang menanggung \textit{round trip} jaringan dan overhead API pada setiap kueri).
+
+  \item Total waktu respons didominasi oleh waktu generasi LLM, sehingga perbedaan retrieval antar database tidak terlihat sebesar pada retrieval murni. Median total terbaik diperoleh Qdrant dengan 3970.85 ms, diikuti ChromaDB 4023.32 ms, sedangkan Pinecone tertinggi sebesar 4753.09 ms dan memiliki satu outlier total mendekati 60 detik yang hampir seluruhnya berasal dari sisi retrieval pada jalur layanan cloud. Hal ini menunjukkan bahwa total respons sistem RAG juga dipengaruhi oleh waktu generasi LLM dan variasi eksekusi, bukan hanya oleh database.
+
+  \item Terkait indikasi skalabilitas, pengujian ukuran corpus dan pengguna konkuren memberikan pemisahan karakteristik yang jelas. ChromaDB dan Qdrant paling stabil terhadap pertumbuhan corpus dari 984 sampai 15.631 \textit{chunk} dan paling skalabel pada beban konkuren, dengan \textit{throughput} mencapai 29.0 dan 26.7 rps tanpa error pada lima pengguna. Sebaliknya, SQLite menurun tajam di bawah beban paralel, dengan latensi melonjak hingga 18568.39 ms dan munculnya error. \PgVec{} mempertahankan latensi yang stabil di bawah beban paralel. Namun, hasil ini belum dapat digunakan untuk menyimpulkan skalabilitas produksi besar karena pengujian terbatas hingga 15.631 \textit{chunk} dan 5 pengguna konkuren dengan 3 kueri per pengguna; batas ini merupakan konsekuensi keterbatasan perangkat keras, karena klien benchmark, database, dan layanan embedding berbagi satu host dengan satu GPU 12 GB VRAM, sehingga beban yang lebih besar akan mengukur kejenuhan mesin klien, bukan kemampuan database.
+
+  \item Terkait kualitas, seluruh database menghasilkan skor DeepEval yang relatif berdekatan karena menggunakan model embedding yang sama. Answer relevancy berkisar 0.73 sampai 1.00, faithfulness 0.72 sampai 0.90, dan contextual recall 0.67 sampai 0.80, sedangkan contextual relevancy konsisten rendah pada kisaran 0.24 sampai 0.27. Selisih kecil antar database lebih tepat dibaca sebagai variasi penilaian pada subset 10 kueri, sehingga pada subset terbatas ini tidak ditemukan bukti perbedaan kualitas yang berarti antar database dan pemeringkatan kualitas antar database belum dapat disimpulkan secara andal. Evaluasi dibatasi pada 10 kueri, bukan 100, karena keterbatasan perangkat keras: model penilai adalah LLM lokal yang sama dengan pembangkit jawaban pada satu GPU 12 GB VRAM, sehingga subset 10 kueri sudah membutuhkan 300 penilaian judge (sekitar 13 menit per database) dan perluasan ke 100 kueri berarti 3.000 penilaian atau sekitar sepuluh kali lipat waktu evaluasi. Rincian seluruh soal dan jawaban setiap database disajikan pada Lampiran. Dengan demikian, keputusan pemilihan database dapat difokuskan pada aspek kecepatan dan skalabilitas.
+
+  \item Terkait trade-off implementasi, pemilihan database terbaik bergantung pada prioritas sistem. ChromaDB dan Qdrant paling sesuai untuk kebutuhan respons cepat sekaligus skalabel. \PgVec{} menjadi pilihan seimbang ketika sistem membutuhkan integrasi data relasional dan metadata. SQLite hanya sesuai untuk prototipe atau layanan pengguna tunggal, sedangkan Pinecone tetap relevan untuk kebutuhan layanan cloud terkelola, meskipun latensinya lebih tinggi pada lingkungan pengujian ini.
+
+  \item Terkait pengujian tambahan pada layanan cloud, Firebase (Cloud Firestore) menyelesaikan seluruh fase kecepatan dengan rata-rata \textit{retrieval} 613.12 ms, berada pada kelas layanan cloud yang sama dengan Pinecone, tetapi dengan parameter yang tidak identik (dimensi embedding tereduksi 2048 dari 4096, 1 repetisi, Top-K utama 2) dan pertumbuhan waktu retrieval sekitar 3.2 kali pada rentang corpus yang diuji; pada evaluasi kualitasnya, \textit{answer relevancy} dan \textit{faithfulness} bernilai 1.00 tetapi \textit{contextual recall} hanya 0.30, menandakan retrieval sering gagal menemukan dokumen kunci akibat representasi tereduksi. Sebaliknya, Supabase pada \textit{free tier} tidak dapat menyelesaikan benchmark karena embedding 4096 dimensi melebihi batas indeks HNSW pgvector sehingga pencarian berlangsung \textit{exact}, dengan latensi yang berubah-ubah dari 0.7 detik hingga lebih dari 10 menit akibat keterbatasan RAM dan kuota I/O, sehingga dikeluarkan dari benchmark penuh. Kedua temuan ini menunjukkan bahwa pada layanan cloud, batas dimensi vektor dan kapasitas \textit{tier} layanan menjadi faktor kelayakan tersendiri di samping performa database itu sendiri.
+\end{enumerate}
+
+\section{Saran}
+\label{chap:saran}
+
+Untuk pengembangan lebih lanjut pada penelitian dan implementasi sistem RAG berbasis \textit{vector database}, saran yang dapat diberikan adalah sebagai berikut:
+
+\begin{enumerate}[nolistsep]
+  \item Pengujian perlu diperluas pada corpus yang lebih besar, pada kisaran ratusan ribu sampai jutaan \textit{chunk}, agar kemampuan skalabilitas setiap database dapat dievaluasi secara lebih realistis pada skenario produksi.
+
+  \item Pengujian beban paralel perlu diperluas melampaui 5 pengguna konkuren, termasuk pengujian beban berkelanjutan (\textit{sustained load}), agar batas \textit{throughput} dan titik jenuh setiap database dapat dipetakan lebih lengkap.
+
+  \item Definisi waktu retrieval perlu dipisahkan lebih rinci pada penelitian lanjutan, misalnya antara waktu query embedding, waktu komunikasi database, waktu similarity search, dan waktu penyusunan konteks. Pemisahan ini akan membantu mengetahui komponen mana yang menjadi bottleneck utama.
+
+  \item Evaluasi \textit{no-answer} perlu ditambahkan untuk menilai kemampuan sistem menolak atau menyatakan ketidaktahuan ketika pertanyaan pengguna berada di luar cakupan \textit{knowledge base}. Evaluasi ini penting agar sistem helpdesk tidak menghasilkan jawaban yang tidak berdasar.
+
+  \item Evaluasi kualitas DeepEval perlu diperluas dari subset 10 kueri ke seluruh kueri benchmark dan dilengkapi dengan penilaian manual, agar kualitas konteks dan jawaban dapat disimpulkan secara lebih kuat. Skor kualitas otomatis juga dipengaruhi oleh prompt, susunan konteks, dan kemampuan LLM, sehingga penilaian manual berguna sebagai pembanding.
+
+  \item Strategi optimasi RAG seperti \textit{reranking}, \textit{hybrid search}, \textit{metadata filtering}, \textit{query rewriting}, dan \textit{multi-stage retrieval} perlu diuji untuk meningkatkan relevansi dokumen tanpa harus mengganti database utama.
+
+  \item Pengaruh pemilihan model \textit{embedding} perlu diuji secara terpisah dengan membandingkan beberapa model embedding pada database yang sama, agar dapat diketahui sejauh mana model embedding memengaruhi kecepatan dan kualitas \textit{retrieval} dibandingkan pengaruh pemilihan database.
+
+  \item Konfigurasi indeks dan parameter pencarian pada setiap database perlu dibandingkan lebih lanjut. Pada \PgVec{}, pengaturan indeks dapat memengaruhi keseimbangan antara kecepatan dan akurasi. Pada Pinecone, region dan kelas layanan dapat memengaruhi latensi. Pada ChromaDB, mode deployment dan storage backend perlu diuji untuk mengetahui batas performanya.
+
+  \item Analisis biaya operasional perlu ditambahkan agar rekomendasi implementasi tidak hanya berdasarkan performa, tetapi juga mempertimbangkan biaya layanan cloud, infrastruktur lokal, pemeliharaan server, dan kebutuhan operasional tim.
+\end{enumerate}
+
+\fussy
+\endgroup
